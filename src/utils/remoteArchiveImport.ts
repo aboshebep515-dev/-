@@ -603,7 +603,7 @@ export async function importArchiveBookToDb(
   throwIfAborted();
 
   // Extract embedded text & outline TOC directly from PDF first
-  const pdfExtracted = await extractPdfPagesAndToc(pdfBlob);
+  const pdfExtracted = await extractPdfPagesAndToc(pdfBlob, signal);
   throwIfAborted();
   let parsedPages: ParsedBookPage[] | undefined = pdfExtracted.parsedPages;
   const toc: BookTocItem[] | undefined = pdfExtracted.toc;
@@ -738,7 +738,7 @@ export async function importArchiveVolumeToDb(
     }
 
     if (!parsedPages || parsedPages.length === 0) {
-      const pdfExtracted = await extractPdfPagesAndToc(pdfBlob);
+      const pdfExtracted = await extractPdfPagesAndToc(pdfBlob, options.signal);
       if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       if (pdfExtracted.parsedPages && pdfExtracted.parsedPages.length > 0) {
         parsedPages = pdfExtracted.parsedPages;
