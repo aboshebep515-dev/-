@@ -1,4 +1,4 @@
-name: Validate Fawzan Web and Native Sources
+name: Validate Fawzan Web, Android Kotlin, and Audio Cancellation
 on:
   push:
     branches: [main]
