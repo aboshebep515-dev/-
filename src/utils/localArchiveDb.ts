@@ -270,10 +270,16 @@ export function cleanPdfArabic(raw: string): string {
 }
 
 export async function extractPdfPagesAndToc(
-  blob: Blob
+  blob: Blob,
+  signal?: AbortSignal
 ): Promise<{ parsedPages?: ParsedBookPage[]; toc?: BookTocItem[] }> {
+  const throwIfAborted = () => {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  };
   try {
+    throwIfAborted();
     const pdfjs = await import('pdfjs-dist');
+    throwIfAborted();
     if (!pdfWorkerConfigured) {
       pdfjs.GlobalWorkerOptions.workerSrc = new URL(
         'pdfjs-dist/build/pdf.worker.min.mjs',
@@ -283,14 +289,19 @@ export async function extractPdfPagesAndToc(
     }
 
     const bytes = new Uint8Array(await blob.arrayBuffer());
+    throwIfAborted();
     const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
     const pdf = await loadingTask.promise;
+    throwIfAborted();
 
     try {
       const parsedPages: ParsedBookPage[] = [];
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        throwIfAborted();
         const page = await pdf.getPage(pageNum);
+        throwIfAborted();
         const textContent = await page.getTextContent();
+        throwIfAborted();
         const rawText = textContent.items
           .map((item) => ('str' in item ? String(item.str) : ''))
           .join(' ')
@@ -309,6 +320,7 @@ export async function extractPdfPagesAndToc(
         if (Array.isArray(outline)) {
           const walk = async (items: typeof outline) => {
             for (const entry of items) {
+              throwIfAborted();
               if (!entry?.title) continue;
               let resolvedPage = 1;
               try {
