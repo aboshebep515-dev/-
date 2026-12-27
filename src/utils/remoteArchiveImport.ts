@@ -317,9 +317,14 @@ export async function fetchArchiveCombinedAudioTracks(
       const part = await fetchArchiveAudioTracks(id, signal);
       combined.push(...part);
     } catch (err) {
-      if (id === primaryId) throw err;
+      if (
+        signal?.aborted ||
+        (err instanceof Error && err.name === 'AbortError') ||
+        id === primaryId
+      ) throw err;
     }
   }
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   return combined;
 }
 
@@ -506,6 +511,7 @@ export async function importArchiveAudioTrackToDb(
     fallbackTotalBytes: track.sizeBytes,
     onProgress
   });
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!blob || blob.size < 1024) {
     throw new Error('الملف الصوتي المسترجع فارغ أو ناقص جداً');
   }
@@ -521,6 +527,7 @@ export async function importArchiveAudioTrackToDb(
     verifyAudioBlobMetadata(blob),
     computeBlobSha256(blob)
   ]);
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
   const baseName = track.name.split('/').pop() || `${lesson.id}.mp3`;
   const file = new File([blob], baseName, {
