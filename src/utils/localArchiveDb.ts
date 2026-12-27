@@ -626,6 +626,7 @@ export async function getBookVolumesFromDb(bookId: string): Promise<LocalBookRec
 }
 
 export interface SaveBookOptions {
+  signal?: AbortSignal;
   volumeNumber?: number;
   sha256?: string;
   archiveItemId?: string;
@@ -859,7 +860,12 @@ export async function saveImportedAudioToDb(
   sourceLabel = 'تسجيل صوتي مستورد من المستخدم',
   options: SaveAudioOptions = {}
 ): Promise<LocalAudioRecord> {
+  const throwIfAborted = () => {
+    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  };
+  throwIfAborted();
   await requestPersistentStorage();
+  throwIfAborted();
   if (!file || file.size === 0) {
     throw new Error('الملف الصوتي فارغ (0 بايت) — لا يمكن استبدال سجل صحيح');
   }
