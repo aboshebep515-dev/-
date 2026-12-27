@@ -925,7 +925,10 @@ export async function saveImportedAudioToDb(
 
   throwIfAborted();
   const db = await openArchiveDb();
-  throwIfAborted();
+  if (options.signal?.aborted) {
+    db.close();
+    throw new DOMException('Aborted', 'AbortError');
+  }
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(AUDIO_STORE, 'readwrite');
     let settled = false;
