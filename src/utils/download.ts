@@ -24,47 +24,66 @@ async function saveThroughAndroid(
   blob: Blob,
   filename: string
 ): Promise<void> {
-  const id = bridge.beginFile!(filename, blob.type.split(';')[0]);
-  if (!id) return;
-  let ok = true;
-  const step = 512 * 1024;
-  for (let offset = 0; ok && offset < blob.size; offset += step) {
-    const bytes = new Uint8Array(await blob.slice(offset, offset + step).arrayBuffer());
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    ok = bridge.appendFile!(id, btoa(binary));
+  if (!bridge.beginFile || !bridge.appendFile || !bridge.finishFile) {
+    throw new Error('واجهة حفظ الملفات في أندرويد غير مكتملة');
   }
-  bridge.finishFile!(id, ok);
+
+  const id = bridge.beginFile(filename, blob.type.split(';')[0]);
+  if (!id) throw new Error('تعذر إنشاء ملف في مجلد التنزيلات');
+
+  let completed = false;
+  try {
+    const step = 256 * 1024;
+    for (let offset = 0; offset < blob.size; offset += step) {
+      const bytes = new Uint8Array(await blob.slice(offset, offset + step).arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      if (!bridge.appendFile(id, btoa(binary))) {
+        throw new Error('توقف نقل الملف إلى أندرويد قبل اكتماله');
+      }
+    }
+    if (!bridge.finishFile(id, true)) {
+      throw new Error('تعذر إنهاء حفظ الملف في مجلد التنزيلات');
+    }
+    completed = true;
+  } finally {
+    if (!completed) {
+      try { bridge.finishFile(id, false); } catch { /* best-effort cleanup */ }
+    }
+  }
 }
 
-// Saves run one after another so several files never interleave on the native side
+// Native writes are serialized, but each caller receives its own real success/failure.
 let nativeQueue: Promise<void> = Promise.resolve();
 
-function triggerDownload(blob: Blob, filename: string) {
+async function triggerDownload(blob: Blob, filename: string): Promise<void> {
   const native = (window as unknown as { FawzanNative?: FawzanNativeFileBridge }).FawzanNative;
   if (native?.beginFile) {
-    nativeQueue = nativeQueue
-      .then(() => saveThroughAndroid(native, blob, filename))
-      .catch(() => {});
+    const task = nativeQueue.then(() => saveThroughAndroid(native, blob, filename));
+    nativeQueue = task.catch(() => undefined);
+    await task;
     return;
   }
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1800);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
 }
 
-export function downloadJsonReport(data: unknown, filename: string): void {
+export async function downloadJsonReport(data: unknown, filename: string): Promise<void> {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: 'application/json;charset=utf-8'
   });
-  triggerDownload(blob, filename);
+  await triggerDownload(blob, filename);
 }
 
 export async function downloadBookDocument(
@@ -75,7 +94,7 @@ export async function downloadBookDocument(
   try {
     const dbRecord = await getBookVolumeFromDb(book.id, volumeNumber);
     if (dbRecord && dbRecord.bookId === expectedKey) {
-      triggerDownload(dbRecord.blob, dbRecord.fileName);
+      await triggerDownload(dbRecord.blob, dbRecord.fileName);
       return { sourceType: dbRecord.sourceType, fileName: dbRecord.fileName };
     }
   } catch {
@@ -85,7 +104,7 @@ export async function downloadBookDocument(
   const safeName = `${book.title.replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '_')}${
     volumeNumber > 1 ? `_مجلد_${volumeNumber}` : ''
   }.txt`;
-  triggerDownload(buildSeededBookBlob(book), safeName);
+  await triggerDownload(buildSeededBookBlob(book), safeName);
   return { sourceType: 'seeded', fileName: safeName };
 }
 
@@ -118,7 +137,7 @@ export async function downloadAllBooksCatalog(books: BookItem[]): Promise<void> 
   ].join('\n');
 
   const blob = new Blob(['\uFEFF' + fullText], { type: 'text/plain;charset=utf-8' });
-  triggerDownload(blob, 'فهرس_مؤلفات_العلامة_صالح_الفوزان_الموثقة.txt');
+  await triggerDownload(blob, 'فهرس_مؤلفات_العلامة_صالح_الفوزان_الموثقة.txt');
 }
 
 export async function downloadAudioLessonPackage(
@@ -169,39 +188,33 @@ export async function downloadAudioLessonPackage(
 
   throwIfAborted();
   if (record?.sourceType === 'imported') {
-    triggerDownload(record.blob, record.fileName);
+    await triggerDownload(record.blob, record.fileName);
     return { sourceType: 'imported', fileName: record.fileName };
   }
 
   const safeLesson = lesson.title.replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '_');
   const fileName = `${safeLesson}_تفريغ.txt`;
-  triggerDownload(buildSeededAudioTextBlob(series, lesson), fileName);
+  await triggerDownload(buildSeededAudioTextBlob(series, lesson), fileName);
   return { sourceType: 'seeded', fileName };
 }
 
 export async function downloadAudioSeriesFull(series: AudioSeries): Promise<void> {
   const lessonsBlock: string[] = [];
-  let downloadOffsetMs = 0;
 
-  for (const l of series.lessons) {
+  for (const lesson of series.lessons) {
     let extraNote = '';
     try {
-      const dbRec = await getAudioFromDb(series.id, l.id);
+      const dbRec = await getAudioFromDb(series.id, lesson.id);
       if (dbRec?.sourceType === 'imported') {
-        extraNote = `\n   [ملف صوتي مستورد في القاعدة: ${dbRec.fileName}]`;
-        const blobToDownload = dbRec.blob;
-        const nameToDownload = dbRec.fileName;
-        window.setTimeout(() => {
-          triggerDownload(blobToDownload, nameToDownload);
-        }, downloadOffsetMs);
-        downloadOffsetMs += 250;
+        extraNote = `\\n   [ملف صوتي مستورد في القاعدة: ${dbRec.fileName}]`;
+        await triggerDownload(dbRec.blob, dbRec.fileName);
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : 'تعذر حفظ أحد التسجيلات');
     }
 
     lessonsBlock.push(
-      `[${l.number}] ${l.title} (${l.duration}) [${l.id}]${extraNote}\nالملخص: ${l.summary}\nالتفريغ: ${l.transcriptExcerpt}\n`
+      `[${lesson.number}] ${lesson.title} (${lesson.duration}) [${lesson.id}]${extraNote}\\nالملخص: ${lesson.summary}\\nالتفريغ: ${lesson.transcriptExcerpt}\\n`
     );
   }
 
@@ -213,16 +226,14 @@ export async function downloadAudioSeriesFull(series: AudioSeries): Promise<void
     series.description,
     '',
     ...lessonsBlock
-  ].join('\n');
+  ].join('\\n');
 
-  const safeName = series.title.replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '_');
-  const blob = new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' });
-  window.setTimeout(() => {
-    triggerDownload(blob, `${safeName}_السلسلة_كاملة.txt`);
-  }, downloadOffsetMs);
+  const safeName = series.title.replace(/[^\\u0600-\\u06FFa-zA-Z0-9_-]+/g, '_');
+  const blob = new Blob(['\\uFEFF' + text], { type: 'text/plain;charset=utf-8' });
+  await triggerDownload(blob, `${safeName}_السلسلة_كاملة.txt`);
 }
 
-export function downloadAllAudiosCatalog(seriesList: AudioSeries[]): void {
+export async function downloadAllAudiosCatalog(seriesList: AudioSeries[]): Promise<void> {
   const blocks = seriesList.map((series, idx) => {
     const lessonsText = series.lessons
       .map(
@@ -249,5 +260,5 @@ export function downloadAllAudiosCatalog(seriesList: AudioSeries[]): void {
   ].join('\n');
 
   const blob = new Blob(['\uFEFF' + fullText], { type: 'text/plain;charset=utf-8' });
-  triggerDownload(blob, 'المكتبة_الصوتية_الكاملة_العلامة_صالح_الفوزان.txt');
+  await triggerDownload(blob, 'المكتبة_الصوتية_الكاملة_العلامة_صالح_الفوزان.txt');
 }
