@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500">
+<rect width="1200" height="1500" fill="#f7f5ef"/>
+<rect x="34" y="34" width="1132" height="1432" rx="28" fill="#fff" stroke="#d7c99a" stroke-width="4"/>
+<rect x="34" y="34" width="1132" height="170" rx="28" fill="#174b3a"/>
+<text x="600" y="105" font-family="Arial,sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#fff">بوابة المحتوى الإسلامي للمطورين</text>
+<text x="600" y="158" font-family="Arial,sans-serif" font-size="30" text-anchor="middle" fill="#e9d9a4">IslamHouse.com</text>
+<text x="1090" y="275" font-family="Arial,sans-serif" font-size="40" font-weight="bold" text-anchor="end" fill="#174b3a">ما الذي تسمح به سياسة إعادة النشر؟</text>
+<g font-family="Arial,sans-serif" font-size="32" fill="#222" text-anchor="end">
+<text x="1080" y="355">• تنزيل المحتوى وإعادة نشره وطباعته وتوزيعه.</text>
+<text x="1080" y="425">• تخزينه للعمل دون اتصال بالإنترنت.</text>
+<text x="1080" y="495">• استخدامه في التطبيقات والمواقع.</text>
+<text x="1080" y="565">• استخدامه في المشروعات التجارية وغير التجارية.</text>
+<text x="1080" y="635">• تغيير تنسيق الملف ما دام النص الأصلي لم يتغير.</text>
+</g>
+<rect x="90" y="700" width="1020" height="400" rx="22" fill="#f5f8f4" stroke="#174b3a" stroke-width="3"/>
+<text x="1050" y="770" font-family="Arial,sans-serif" font-size="36" font-weight="bold" text-anchor="end" fill="#174b3a">شروط إعادة النشر</text>
+<g font-family="Arial,sans-serif" font-size="29" fill="#222" text-anchor="end">
+<text x="1040" y="840">١. عدم تعديل النص الأصلي بإضافة أو حذف أو تغيير.</text>
+<text x="1040" y="905">٢. ذكر IslamHouse.com بوضوح مع اسم المؤلف</text>
+<text x="1040" y="950">أو المترجم أو الناشر عند توفر بياناتهم.</text>
+<text x="1040" y="1015">٣. حفظ بيانات المصدر والنسخة وتحديثها عند صدور</text>
+<text x="1040" y="1060">نسخة أحدث من الموقع.</text>
+</g>
+<text x="600" y="1190" font-family="Arial,sans-serif" font-size="26" text-anchor="middle" fill="#666">نسخة توثيقية مصممة من نص السياسة المنشور، وليست لقطة شاشة حرفية للموقع.</text>
+<text x="600" y="1260" font-family="Arial,sans-serif" font-size="26" text-anchor="middle" fill="#174b3a">المصدر: github.com/IslamHouse-API/.../README_AR.md</text>
+<text x="600" y="1345" font-family="Arial,sans-serif" font-size="27" font-weight="bold" text-anchor="middle" fill="#333">تم توثيق السياسة داخل التطبيق</text>
+<text x="600" y="1405" font-family="Arial,sans-serif" font-size="25" text-anchor="middle" fill="#555">27 ديسمبر 2026 — 10:30 مساءً (توقيت مصر)</text>
+</svg>
