@@ -246,14 +246,18 @@ export async function fetchArchiveAudioTracks(
   const data = (await res.json()) as { files?: ArchiveMetadataFile[] };
   const files = Array.isArray(data.files) ? data.files : [];
 
-  const candidates = files.filter(
-    (f) =>
-      typeof f.name === 'string' &&
-      /\.(mp3|m4a|ogg)$/i.test(f.name) &&
-      f.source !== 'metadata' &&
-      !/_2\.mp3$/i.test(f.name) &&
-      !/_64kb\.mp3$/i.test(f.name)
-  );
+  const candidates = files.filter((f) => {
+    if (
+      typeof f.name !== 'string' ||
+      !/\.(mp3|m4a|ogg)$/i.test(f.name) ||
+      f.source === 'metadata' ||
+      /_(?:2|64kb)\.mp3$/i.test(f.name)
+    ) return false;
+
+    // Do not treat UI sounds, previews, thumbnails, or test clips as lecture recordings.
+    const name = f.name.toLowerCase();
+    return !/(?:^|[\\/_ .-])(?:ringtone|notification|alarm|alert|preview|sample|thumbnail|thumb|cover|artwork|sfx|sound[-_ ]?effect|test|demo|نغمة|جرس|تنبيه)(?:[\\/_ .-]|$)/i.test(name);
+  });
 
   // Prefer .mp3 over .ogg/.m4a for the same stem
   const byStem = new Map<string, ArchiveMetadataFile>();
