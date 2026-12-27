@@ -613,9 +613,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun speak(text: String, voiceName: String, rate: Float, pitch: Float) {
+        fun speak(text: String, voiceName: String, rate: Float, pitch: Float): String {
             val safeText = text.trim()
-            if (safeText.isEmpty()) return
+            if (safeText.isEmpty()) return ""
 
             val req = PendingTtsRequest(
                 text = safeText,
@@ -632,6 +632,9 @@ class MainActivity : AppCompatActivity() {
                     executeSpeak(req)
                 }
             }
+            // Return synchronously so JavaScript can reject late callbacks from
+            // previous utterances after the user stops or starts a new reading.
+            return req.utteranceId
         }
 
         @JavascriptInterface
