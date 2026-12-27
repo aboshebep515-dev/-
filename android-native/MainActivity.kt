@@ -735,7 +735,12 @@ class MainActivity : AppCompatActivity() {
                     Uri.fromFile(java.io.File(dir, safeName))
                 }
                 createdUri = uri
-                val out = contentResolver.openOutputStream(uri)
+                val out: OutputStream? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    contentResolver.openOutputStream(uri)
+                } else {
+                    // File URIs are not ContentProvider entries on pre-Android 10.
+                    uri.path?.let { java.io.FileOutputStream(java.io.File(it)) }
+                }
                 if (out == null) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contentResolver.delete(uri, null, null)
                     else uri.path?.let { java.io.File(it).delete() }
