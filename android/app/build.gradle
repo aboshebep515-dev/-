@@ -1,0 +1,56 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+def web = rootProject.projectDir.parentFile
+def generated = layout.buildDirectory.dir("generated/fawzan").get().asFile
+
+tasks.register("prepareFiles", Sync) {
+    doFirst {
+        if (!new File(web, "dist/index.html").exists()) {
+            throw new GradleException("Run 'bun run build' in the project root first")
+        }
+    }
+    into generated
+    from(new File(web, "dist")) { into "assets/web" }
+    from(new File(web, "data/books-corpus")) {
+        into "assets/corpus"
+        // aapt would unpack files ending in .gz, so they are renamed
+        rename '(.*)\\.json\\.gz', '$1.json.gzbin'
+    }
+    from(new File(web, "public/pwa-512x512.png")) {
+        into "res/drawable-nodpi"
+        rename '.*', 'app_icon.png'
+    }
+}
+preBuild.dependsOn "prepareFiles"
+
+android {
+    namespace "com.fawzan.heritage"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.fawzan.heritage"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+    sourceSets {
+        main {
+            manifest.srcFile new File(web, "android-native/AndroidManifest.xml")
+            java.srcDirs = [new File(web, "android-native")]
+            assets.srcDirs = [new File(generated, "assets")]
+            res.srcDirs = [new File(generated, "res")]
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:1.7.0"
+}

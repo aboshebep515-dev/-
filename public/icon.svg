@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#4C0D20" />
+      <stop offset="100%" stop-color="#160309" />
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="50%" stop-color="#FACC15" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#bgGrad)" />
+  <rect x="24" y="24" width="464" height="464" rx="76" fill="none" stroke="url(#goldGrad)" stroke-width="8" />
+  <rect x="42" y="42" width="428" height="428" rx="64" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.65" />
+
+  <!-- 8-pointed Rub el Hizb Islamic Geometric Star -->
+  <rect x="116" y="116" width="280" height="280" rx="20" fill="none" stroke="url(#goldGrad)" stroke-width="9" opacity="0.9" />
+  <rect x="116" y="116" width="280" height="280" rx="20" transform="rotate(45 256 256)" fill="#240610" stroke="url(#goldGrad)" stroke-width="9" />
+
+  <!-- Inner Medallion -->
+  <circle cx="256" cy="256" r="126" fill="#160309" stroke="url(#goldGrad)" stroke-width="7" />
+  <circle cx="256" cy="256" r="110" fill="none" stroke="url(#goldGrad)" stroke-width="2" opacity="0.55" />
+
+  <!-- Open Book Icon Centered Inside Medallion -->
+  <g transform="translate(256 256)" fill="none" stroke="url(#goldGrad)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-58 -36 C-30 -44 -10 -34 0 -22 C10 -34 30 -44 58 -36 L58 34 C30 26 10 36 0 48 C-10 36 -30 26 -58 34 Z" fill="#2A0712" stroke-width="7" />
+    <line x1="0" y1="-22" x2="0" y2="48" stroke-width="6" />
+    <line x1="-42" y1="-12" x2="-16" y2="-6" stroke-width="4.5" opacity="0.9" />
+    <line x1="-42" y1="6" x2="-16" y2="12" stroke-width="4.5" opacity="0.9" />
+    <line x1="16" y1="-6" x2="42" y2="-12" stroke-width="4.5" opacity="0.9" />
+    <line x1="16" y1="12" x2="42" y2="6" stroke-width="4.5" opacity="0.9" />
+    <circle cx="0" cy="-64" r="7" fill="#FACC15" stroke="none" />
+  </g>
+</svg>

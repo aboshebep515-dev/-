@@ -1,0 +1,433 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #160309;
+    --bg-surface: #250610;
+    --bg-surface-elevated: #310915;
+    --bg-surface-inset: #1B040B;
+    --accent-gold: #FACC15;
+    --accent-gold-strong: #EAB308;
+    --accent-gold-light: #FEF08A;
+    --text-primary: #FDF6E9;
+    --text-secondary: #E2C7CD;
+    --text-muted: #B88F99;
+    --border-gold: rgba(250, 204, 21, 0.24);
+    --app-font: 'Cairo', system-ui, -apple-system, sans-serif;
+    --app-line-height: 1.75;
+  }
+
+  html[data-font="cairo"] {
+    --app-font: 'Cairo', system-ui, -apple-system, sans-serif;
+  }
+
+  html[data-font="amiri"] {
+    --app-font: 'Amiri', Georgia, serif;
+  }
+
+  html[data-font="tajawal"] {
+    --app-font: 'Tajawal', system-ui, -apple-system, sans-serif;
+  }
+
+  html[data-font="noto"] {
+    --app-font: 'Noto Naskh Arabic', Georgia, serif;
+  }
+
+  html[data-font="scheherazade"] {
+    --app-font: 'Scheherazade New', 'Amiri', Georgia, serif;
+  }
+
+  html[data-line-spacing="compact"] {
+    --app-line-height: 1.45;
+  }
+
+  html[data-line-spacing="normal"] {
+    --app-line-height: 1.75;
+  }
+
+  html[data-line-spacing="relaxed"] {
+    --app-line-height: 2.05;
+  }
+
+  html[data-line-spacing="loose"] {
+    --app-line-height: 2.4;
+  }
+
+  html {
+    font-family: var(--app-font);
+    scroll-behavior: smooth;
+    background-color: var(--bg-canvas);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--app-font);
+    line-height: var(--app-line-height);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(120, 18, 46, 0.38) 0%, transparent 56%),
+      radial-gradient(rgba(250, 204, 21, 0.08) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px;
+    min-height: 100vh;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+}
+
+/* Signature Dark Burgundy & Yellow/Gold Design Tokens */
+.gold-gradient-text {
+  background: linear-gradient(135deg, #FEF08A 0%, #FACC15 52%, #EAB308 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.emerald-card {
+  background: linear-gradient(165deg, rgba(44, 9, 21, 0.94) 0%, rgba(22, 3, 9, 0.97) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.24);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.emerald-card-hover {
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.emerald-card-hover:hover {
+  border-color: rgba(250, 204, 21, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), 0 0 24px rgba(250, 204, 21, 0.1);
+}
+
+/* Font Utilities */
+html[data-font="amiri"] .font-cairo,
+html[data-font="amiri"] .font-amiri,
+html[data-font="amiri"] body {
+  font-family: 'Amiri', Georgia, serif !important;
+}
+
+html[data-font="tajawal"] .font-cairo,
+html[data-font="tajawal"] .font-amiri,
+html[data-font="tajawal"] body {
+  font-family: 'Tajawal', system-ui, sans-serif !important;
+}
+
+html[data-font="noto"] .font-cairo,
+html[data-font="noto"] .font-amiri,
+html[data-font="noto"] body {
+  font-family: 'Noto Naskh Arabic', Georgia, serif !important;
+}
+
+html[data-font="cairo"] .font-cairo,
+html[data-font="cairo"] body {
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+
+.font-amiri {
+  font-family: 'Amiri', Georgia, serif;
+}
+
+.font-cairo {
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+
+.font-tajawal {
+  font-family: 'Tajawal', system-ui, sans-serif;
+}
+
+.font-scheherazade {
+  font-family: 'Scheherazade New', 'Amiri', Georgia, serif;
+}
+
+/* Line spacing applies cleanly to readable paragraphs & content blocks */
+p,
+article,
+blockquote,
+li,
+textarea,
+.leading-relaxed,
+.leading-loose,
+.leading-snug {
+  line-height: var(--app-line-height) !important;
+}
+
+/* ==========================================================================
+   Day Mode (الوضع النهاري) — Warm Scholarly Ivory + Deep Burgundy + Gold
+   ========================================================================== */
+html[data-theme="light"] {
+  --bg-canvas: #FAF4EA;
+  --bg-surface: #FFFDF8;
+  --bg-surface-elevated: #F3E8D8;
+  --bg-surface-inset: #EFE3CF;
+  --accent-gold: #9A6300;
+  --accent-gold-strong: #7C4D00;
+  --text-primary: #260611;
+  --text-secondary: #4E1F2D;
+  --text-muted: #70414F;
+  --border-gold: rgba(138, 90, 8, 0.28);
+}
+
+html[data-theme="light"] body {
+  background-color: #FAF4EA;
+  color: #260611;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(130, 24, 54, 0.08) 0%, transparent 55%),
+    radial-gradient(rgba(138, 90, 8, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px;
+}
+
+html[data-theme="light"] .gold-gradient-text {
+  background: linear-gradient(135deg, #7E1934 0%, #9A6300 55%, #5C1026 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="light"] .emerald-card {
+  background: linear-gradient(165deg, rgba(255, 253, 248, 0.96) 0%, rgba(244, 234, 215, 0.98) 100%);
+  border: 1px solid rgba(138, 90, 8, 0.28);
+}
+
+html[data-theme="light"] .bg-\[\#120207\],
+html[data-theme="light"] .bg-\[\#160309\],
+html[data-theme="light"] .bg-\[\#160309\]\/90,
+html[data-theme="light"] .bg-\[\#160309\]\/85,
+html[data-theme="light"] .bg-\[\#160309\]\/80,
+html[data-theme="light"] .bg-\[\#18030A\]\/95,
+html[data-theme="light"] .bg-\[\#18030A\]\/90,
+html[data-theme="light"] .bg-\[\#1A040A\],
+html[data-theme="light"] .bg-\[\#1A040A\]\/80,
+html[data-theme="light"] .bg-\[\#1A040A\]\/95,
+html[data-theme="light"] .bg-\[\#1B040B\],
+html[data-theme="light"] .bg-\[\#1B040B\]\/95,
+html[data-theme="light"] .bg-\[\#1D040C\] {
+  background-color: #F5ECDC !important;
+}
+
+html[data-theme="light"] .bg-\[\#22050E\],
+html[data-theme="light"] .bg-\[\#23060F\],
+html[data-theme="light"] .bg-\[\#250610\],
+html[data-theme="light"] .bg-\[\#250610\]\/90,
+html[data-theme="light"] .bg-\[\#250610\]\/95,
+html[data-theme="light"] .bg-\[\#260610\],
+html[data-theme="light"] .bg-\[\#270710\],
+html[data-theme="light"] .bg-\[\#270710\]\/80,
+html[data-theme="light"] .bg-\[\#270710\]\/90,
+html[data-theme="light"] .bg-\[\#2B0712\] {
+  background-color: #FFFDF8 !important;
+}
+
+html[data-theme="light"] .bg-\[\#360A18\],
+html[data-theme="light"] .bg-\[\#3A0A19\],
+html[data-theme="light"] .bg-\[\#3B0C1A\],
+html[data-theme="light"] .bg-\[\#3D0B1A\] {
+  background-color: #5C1026 !important;
+}
+
+html[data-theme="light"] .bg-\[\#360A18\] *,
+html[data-theme="light"] .bg-\[\#3A0A19\] *,
+html[data-theme="light"] .bg-\[\#3B0C1A\] *,
+html[data-theme="light"] .bg-\[\#3D0B1A\] *,
+html[data-theme="light"] .bg-\[\#3B0C1A\],
+html[data-theme="light"] .bg-\[\#3D0B1A\] {
+  color: #FDE047 !important;
+}
+
+html[data-theme="light"] .text-\[\#FDF6E9\],
+html[data-theme="light"] .text-\[\#FDF6E9\]\/95,
+html[data-theme="light"] .text-\[\#FDF6E9\]\/90,
+html[data-theme="light"] .text-\[\#FDF6E9\]\/85 {
+  color: #260611 !important;
+}
+
+html[data-theme="light"] .text-\[\#E2C7CD\],
+html[data-theme="light"] .text-\[\#D6B4BC\],
+html[data-theme="light"] .text-\[\#CFAFB7\],
+html[data-theme="light"] .text-\[\#B88F99\] {
+  color: #5B2837 !important;
+}
+
+html[data-theme="light"] .text-\[\#FACC15\],
+html[data-theme="light"] .text-\[\#FDE047\],
+html[data-theme="light"] .text-\[\#FEF08A\],
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-400 {
+  color: #7E1934 !important;
+}
+
+html[data-theme="light"] .bg-\[\#FACC15\],
+html[data-theme="light"] .bg-\[\#FACC15\] *,
+html[data-theme="light"] .bg-amber-400,
+html[data-theme="light"] .bg-amber-400 * {
+  color: #1A040A !important;
+}
+
+html[data-theme="light"] [class*="border-amber-"],
+html[data-theme="light"] [class*="border-\[\#FACC15\]"] {
+  border-color: rgba(138, 90, 8, 0.34) !important;
+}
+
+/* Custom Dark Burgundy & Yellow Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #160309;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #FAF4EA;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3B0C1A;
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  border-radius: 9999px;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(126, 25, 52, 0.32);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FACC15;
+}
+
+/* Hide horizontal scrollbar while keeping scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Slow Outer Dashed Ring Rotation (70s linear infinite) */
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slowSpin 70s linear infinite;
+}
+
+@keyframes spinFull360 {
+  0% {
+    transform: rotate(0deg) scale(1.08);
+  }
+  70% {
+    transform: rotate(368deg) scale(1.14);
+  }
+  100% {
+    transform: rotate(360deg) scale(1.1);
+  }
+}
+
+.animate-spin-360 {
+  animation: spinFull360 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==========================================================================
+   Interactive Book Reader Scoped Themes (Independent of Global App Theme)
+   ========================================================================== */
+[data-reader-surface="day"] {
+  background-color: #FFFDF7 !important;
+  color: #1E0E14 !important;
+}
+
+[data-reader-surface="day"] .reader-toolbar {
+  background-color: #F6EEDB !important;
+  border-color: rgba(138, 90, 8, 0.28) !important;
+  color: #1E0E14 !important;
+}
+
+[data-reader-surface="day"] .reader-page-card {
+  background-color: #FFFDF7 !important;
+  border-color: rgba(138, 90, 8, 0.3) !important;
+  color: #1E0E14 !important;
+  box-shadow: 0 6px 24px rgba(58, 12, 26, 0.08);
+}
+
+[data-reader-surface="day"] .reader-page-text {
+  color: #1E0E14 !important;
+}
+
+[data-reader-surface="day"] .reader-accent {
+  color: #7E1934 !important;
+}
+
+[data-reader-surface="day"] .reader-muted {
+  color: #5B3844 !important;
+}
+
+[data-reader-surface="day"] .reader-btn {
+  background-color: #EFE3CB !important;
+  border-color: rgba(138, 90, 8, 0.32) !important;
+  color: #260611 !important;
+}
+
+[data-reader-surface="night"] {
+  background-color: #160309 !important;
+  color: #FDF6E9 !important;
+}
+
+[data-reader-surface="night"] .reader-toolbar {
+  background-color: #22050E !important;
+  border-color: rgba(250, 204, 21, 0.28) !important;
+  color: #FDF6E9 !important;
+}
+
+[data-reader-surface="night"] .reader-page-card {
+  background-color: #1C040C !important;
+  border-color: rgba(250, 204, 21, 0.25) !important;
+  color: #FDF6E9 !important;
+}
+
+[data-reader-surface="night"] .reader-page-text {
+  color: #FDF6E9 !important;
+}
+
+[data-reader-surface="night"] .reader-accent {
+  color: #FACC15 !important;
+}
+
+[data-reader-surface="night"] .reader-muted {
+  color: #D6B4BC !important;
+}
+
+[data-reader-surface="night"] .reader-btn {
+  background-color: #270710 !important;
+  border-color: rgba(250, 204, 21, 0.32) !important;
+  color: #FDF6E9 !important;
+}
+
+/* Native selectable PDF text layer overlay */
+.pdf-text-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-align: initial;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: pan-y;
+}
+
+.pdf-text-layer span {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+[data-reader-surface] ::selection,
+.pdf-text-layer span::selection {
+  background: rgba(250, 204, 21, 0.38);
+  color: inherit;
+}

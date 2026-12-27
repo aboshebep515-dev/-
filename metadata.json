@@ -1,0 +1,6 @@
+{
+  "name": "تراث بقية السلف - العلامة صالح الفوزان",
+  "description": "موسوعة تراث بقية السلف العلامة صالح بن فوزان الفوزان: الكتب والمؤلفات، شروح المتون، المكتبة الصوتية، الفتاوى، الدرر والفوائد، والشجرة الذهبية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
