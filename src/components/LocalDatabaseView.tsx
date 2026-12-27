@@ -513,6 +513,7 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
         if (batchLimit > 0 && processed >= batchLimit) break;
 
         const existing = await getBookFromDb(book.id);
+        if (controller.signal.aborted) break;
         if (isImportedPdfRecord(existing)) {
           if (!cp.booksCompletedIds.includes(book.id)) {
             cp.booksCompletedIds.push(book.id);
@@ -528,6 +529,7 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
         setBatchStatusMsg(`جاري جلب والتحقق من PDF كتاب [${book.id}]: ${book.title}...`);
         try {
           const saved = await importArchiveBookToDb(book, arcId, controller.signal);
+          if (controller.signal.aborted) break;
           processed++;
           if (!cp.booksCompletedIds.includes(book.id)) {
             cp.booksCompletedIds.push(book.id);
@@ -611,6 +613,7 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
 
           const lessonKey = makeAudioLessonKey(series.id, lesson.id);
           const existing = await getAudioFromDb(series.id, lesson.id);
+          if (controller.signal.aborted) break;
           if (existing?.sourceType === 'imported' && existing.sizeBytes > 1024) {
             if (!cp.audioCompletedKeys.includes(lessonKey)) {
               cp.audioCompletedKeys.push(lessonKey);
@@ -634,6 +637,7 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
               track.archiveItemId || audit.verifiedArchiveId,
               controller.signal
             );
+            if (controller.signal.aborted) break;
             processed++;
             if (!cp.audioCompletedKeys.includes(lessonKey)) {
               cp.audioCompletedKeys.push(lessonKey);
