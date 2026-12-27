@@ -641,7 +641,12 @@ export async function saveImportedBookToDb(
   sourceLabel = 'ملف مستورد من المستخدم',
   options: SaveBookOptions = {}
 ): Promise<LocalBookRecord> {
+  const throwIfAborted = () => {
+    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  };
+  throwIfAborted();
   await requestPersistentStorage();
+  throwIfAborted();
   if (!file || file.size === 0) {
     throw new Error('الملف فارغ (0 بايت) — لا يمكن استبدال سجل صحيح بملف ناقص');
   }
@@ -844,6 +849,7 @@ export interface SaveAudioOptions {
   archiveItemId?: string;
   skipIfValidExists?: boolean;
   verifyPlayableAudio?: boolean;
+  signal?: AbortSignal;
 }
 
 export async function saveImportedAudioToDb(
@@ -860,6 +866,7 @@ export async function saveImportedAudioToDb(
 
   const lessonKey = makeAudioLessonKey(series.id, lesson.id);
   const existing = await getAudioFromDb(series.id, lesson.id);
+  throwIfAborted();
   if (options.skipIfValidExists && existing?.sourceType === 'imported' && existing.sizeBytes > 512) {
     return existing;
   }
@@ -872,7 +879,9 @@ export async function saveImportedAudioToDb(
     try {
       const meta = await verifyAudioBlobMetadata(blob);
       verifiedAudioDurationSec = meta.durationSec;
+      throwIfAborted();
     } catch (err) {
+      if (options.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) throw err;
       if (options.verifyPlayableAudio) {
         throw err;
       }
@@ -880,9 +889,11 @@ export async function saveImportedAudioToDb(
   }
 
   const sha256 = options.sha256 || (await computeBlobSha256(blob));
+  throwIfAborted();
 
   // Prevent storing an identical audio file under two different lesson keys
   const allAudios = await getAllAudiosFromDb();
+  throwIfAborted();
   const duplicate = allAudios.find(
     (a) =>
       a.sourceType === 'imported' &&
@@ -912,19 +923,37 @@ export async function saveImportedAudioToDb(
     importedAt: new Date().toISOString()
   };
 
+  throwIfAborted();
   const db = await openArchiveDb();
+  throwIfAborted();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(AUDIO_STORE, 'readwrite');
+    let settled = false;
+    const cleanup = () => options.signal?.removeEventListener('abort', onAbort);
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      db.close();
+      callback();
+    };
+    const onAbort = () => {
+      try { tx.abort(); } catch { /* transaction may already be complete */ }
+    };
+    if (options.signal?.aborted) {
+      onAbort();
+      finish(() => reject(new DOMException('Aborted', 'AbortError')));
+      return;
+    }
+    options.signal?.addEventListener('abort', onAbort, { once: true });
     tx.objectStore(AUDIO_STORE).put(record);
-    tx.oncomplete = () => {
-      db.close();
-      resolve();
-    };
-    tx.onerror = () => {
-      db.close();
-      reject(tx.error);
-    };
+    tx.oncomplete = () => finish(() => resolve());
+    tx.onerror = () => finish(() => reject(tx.error));
+    tx.onabort = () => finish(() => reject(
+      options.signal?.aborted ? new DOMException('Aborted', 'AbortError') : tx.error
+    ));
   });
+  throwIfAborted();
   return record;
 }
 
