@@ -92,15 +92,18 @@ async function fetchScholarResource(
   const init: RequestInit = { signal };
   if (rangeStart > 0) init.headers = { Range: `bytes=${rangeStart}-` };
   if (preferProxy) {
+    let proxyRes: Response;
     try {
-      const proxyRes = await fetch(buildProxyUrl(targetUrl), init);
-      if (proxyRes.ok) return proxyRes;
-      // Only fall back to direct fetch if local proxy endpoint isn't mounted (404)
-      if (proxyRes.status !== 404) {
-        throw new Error(`فشل التنزيل عبر الوسيط المحلي (${proxyRes.status})`);
-      }
+      proxyRes = await fetch(buildProxyUrl(targetUrl), init);
     } catch (err) {
+      // Do not silently bypass a failed proxy or its host validation.
       if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) throw err;
+      throw new Error('تعذر الاتصال بوسيط التنزيل الآمن؛ تحقق من الاتصال وأعد المحاولة');
+    }
+    if (proxyRes.ok) return proxyRes;
+    // Direct access is permitted only when this app has no proxy route at all.
+    if (proxyRes.status !== 404) {
+      throw new Error(`فشل التنزيل عبر الوسيط المحلي (${proxyRes.status})`);
     }
   }
   // The local proxy validates every redirect hop against the allowlist.
