@@ -46,7 +46,7 @@ interface FawzanNativeTtsBridge {
   getVoices?: () => string;
   setEngine?: (pkg: string) => void;
   saveTtsPreferences?: (voiceName: string, rate: number, pitch: number) => void;
-  speak?: (text: string, voiceName: string, rate: number, pitch: number) => void;
+  speak?: (text: string, voiceName: string, rate: number, pitch: number) => string;
   stop?: () => void;
   openInstallTtsData?: () => void;
   openTtsSettings?: () => void;
@@ -163,6 +163,7 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
   const currentPage = pages[pageIdx] || null;
   const speakQueueRef = useRef<string[]>([]);
   const speakNextRef = useRef<() => void>(() => {});
+  const activeNativeUtteranceIdRef = useRef<string | null>(null);
   const pageIdxRef = useRef(pageIdx);
   pageIdxRef.current = pageIdx;
 
@@ -240,25 +241,36 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
       if (!event || typeof event !== 'object') return;
       if (event.type === 'status' && event.payload) {
         applyStatus(event.payload);
-      } else if (event.type === 'start') {
-        // Show "يعمل" STRICTLY after start event
-        setPlaybackState('playing');
-        setErrorText(null);
-      } else if (event.type === 'done') {
-        if (speakQueueRef.current.length > 0) speakNextRef.current();
-        else setPlaybackState('idle');
+      } else if (event.type === 'start' || event.type === 'done' || event.type === 'error') {
+        const activeId = activeNativeUtteranceIdRef.current;
+        // Ignore late callbacks from a chunk that was stopped or superseded.
+        // An empty active ID keeps compatibility with older installed APK bridges.
+        if (activeId && event.utteranceId !== activeId) return;
+
+        if (event.type === 'start') {
+          // Show "يعمل" STRICTLY after the active utterance starts.
+          setPlaybackState('playing');
+          setErrorText(null);
+        } else if (event.type === 'done') {
+          activeNativeUtteranceIdRef.current = null;
+          if (speakQueueRef.current.length > 0) speakNextRef.current();
+          else setPlaybackState('idle');
+        } else {
+          activeNativeUtteranceIdRef.current = null;
+          speakQueueRef.current = [];
+          setPlaybackState('error');
+          setErrorText(mapTtsErrorCodeToArabic(event.code));
+        }
       } else if (event.type === 'stop') {
+        activeNativeUtteranceIdRef.current = null;
         setPlaybackState('idle');
-      } else if (event.type === 'error') {
-        speakQueueRef.current = [];
-        setPlaybackState('error');
-        setErrorText(mapTtsErrorCodeToArabic(event.code));
       }
     };
 
     (window as unknown as { __onFawzanNativeTtsEvent?: (e: NativeEventPayload) => void }).__onFawzanNativeTtsEvent = handler;
 
     return () => {
+      activeNativeUtteranceIdRef.current = null;
       nativeBridge.stop?.();
       delete (window as unknown as { __onFawzanNativeTtsEvent?: (e: NativeEventPayload) => void }).__onFawzanNativeTtsEvent;
     };
@@ -333,6 +345,7 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
 
   const handleStop = () => {
     speakQueueRef.current = [];
+    activeNativeUtteranceIdRef.current = null;
     if (nativeBridge) {
       nativeBridge.stop?.();
     } else if (useBrowserFallback && typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -350,6 +363,7 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
 
     setErrorText(null);
     setPlaybackState('starting');
+    activeNativeUtteranceIdRef.current = null;
     speakQueueRef.current = splitForTts(textToRead);
     speakNextRef.current();
   };
@@ -359,7 +373,8 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
     if (!chunk) return;
 
     if (nativeBridge) {
-      nativeBridge.speak?.(chunk, selectedVoice, rate, pitch);
+      const utteranceId = nativeBridge.speak?.(chunk, selectedVoice, rate, pitch);
+      activeNativeUtteranceIdRef.current = typeof utteranceId === 'string' ? utteranceId : null;
       return;
     }
 
