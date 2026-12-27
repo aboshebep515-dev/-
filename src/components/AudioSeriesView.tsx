@@ -303,7 +303,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
           : await fetchArchiveCombinedAudioTracks(
               audit.verifiedArchiveId,
               audit.secondaryArchiveId,
-              undefined,
+              controller.signal,
               audit.extraArchiveIds
             );
       const track = tracks[idx];
