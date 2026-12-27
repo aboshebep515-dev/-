@@ -207,6 +207,9 @@ export const ImageGalleryView: React.FC<ImageGalleryViewProps> = ({
           notifySaved('تم حفظ البطاقة في معرض الصور');
           return;
         }
+        // In the Android app, a failed native gallery write must not be reported
+        // as a successful browser download; the native bridge owns this save path.
+        throw new Error('تعذر حفظ البطاقة في معرض الصور؛ تحقق من أذونات التخزين والمساحة المتاحة');
       }
 
       const link = document.createElement('a');
@@ -217,8 +220,8 @@ export const ImageGalleryView: React.FC<ImageGalleryViewProps> = ({
       link.remove();
       onNotify(`تم تنزيل البطاقة: ${fileName}`);
       notifySaved(`تم تنزيل البطاقة: ${fileName}`);
-    } catch {
-      onNotify('تعذر إنشاء الصورة؛ حاول مرة أخرى');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'تعذر إنشاء الصورة؛ حاول مرة أخرى');
     } finally {
       setDownloadingId(null);
     }
