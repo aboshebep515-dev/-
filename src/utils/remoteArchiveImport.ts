@@ -543,7 +543,8 @@ export async function importArchiveAudioTrackToDb(
       sha256,
       verifiedAudioDurationSec: durationSec,
       archiveItemId,
-      verifyPlayableAudio: true
+      verifyPlayableAudio: true,
+      signal
     }
   );
 }
