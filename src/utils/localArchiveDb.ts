@@ -344,7 +344,7 @@ export async function extractPdfPagesAndToc(
           await walk(outline);
           throwIfAborted();
         }
-      } catch (err) {
+      } catch {
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         // outline optional
       }
