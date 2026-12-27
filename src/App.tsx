@@ -237,7 +237,7 @@ export default function App() {
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
     } catch {
-      // ignore storage quota issues
+      showToast('تعذر حفظ الإعدادات على الجهاز؛ قد تكون مساحة التخزين ممتلئة.');
     }
   }, [settings]);
 
@@ -245,7 +245,7 @@ export default function App() {
     try {
       localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
     } catch {
-      // ignore storage quota issues
+      showToast('تعذر حفظ الملاحظات على الجهاز؛ صدّر نسخة احتياطية وراجع مساحة التخزين.');
     }
   }, [notes]);
 
@@ -253,7 +253,7 @@ export default function App() {
     try {
       localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
     } catch {
-      // ignore storage quota issues
+      showToast('تعذر حفظ المفضلة على الجهاز؛ قد تكون مساحة التخزين ممتلئة.');
     }
   }, [favorites]);
 
