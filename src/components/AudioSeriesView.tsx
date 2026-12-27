@@ -502,7 +502,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
               المكتبة الصوتية للعلامة صالح الفوزان
             </h1>
             <p className="text-xs sm:text-sm text-[#D6B4BC] mt-1 tabular-nums">
-              {seriesList.length} سلسلة علمية · {totalLessonsCount} درساً صوتياً موثقاً · بث مباشر عبر الوسيط أو حفظ محلي
+              {seriesList.length} سلسلة علمية · {totalLessonsCount} موضعاً في الفهرس · تشغيل التسجيلات المتاحة أو حفظها محلياً
             </p>
           </div>
 
@@ -916,7 +916,13 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
                   </div>
                   <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-[#B88F99] tabular-nums">
                     <span>{lesson.duration}</span>
-                    {isImported && <span className="text-emerald-300 font-bold">محفوظ أوفلاين</span>}
+                    {isImported ? (
+                      <span className="text-emerald-300 font-bold">محفوظ أوفلاين</span>
+                    ) : !AUDIO_LESSON_TRACK_FILE_MAP[selectedSeries.id]?.[lesson.id] ? (
+                      <span className="text-amber-300">لا يوجد تسجيل مطابق معتمد بعد</span>
+                    ) : (
+                      <span className="text-emerald-300">ملف التسجيل محدد في سجل المطابقة</span>
+                    )}
                   </div>
                 </div>
               </button>
