@@ -1,0 +1,34 @@
+name: Inspect Fawzan ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-fawzan-zip.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract project archive
+        run: |
+          set -e
+          test -f fawzan-fixed.zip
+          unzip -t fawzan-fixed.zip
+          mkdir -p extracted
+          unzip -q fawzan-fixed.zip -d extracted
+          echo "=== FILE INVENTORY ==="
+          find extracted -type f -printf '%p (%s bytes)\n' | sort
+          echo "=== TOP LEVEL ==="
+          find extracted -maxdepth 2 -type d -print | sort
+          cd extracted
+          zip -qr ../fawzan-extracted-for-review.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fawzan-extracted-for-review
+          path: fawzan-extracted-for-review.zip
+          if-no-files-found: error
+          retention-days: 2
