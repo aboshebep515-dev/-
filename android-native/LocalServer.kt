@@ -52,7 +52,10 @@ object LocalServer {
     }
 
     private fun allowed(url: URL) =
-        url.protocol == "https" && allowedHosts.any { url.host == it || url.host.endsWith(".$it") }
+        url.protocol == "https" &&
+            (url.port == -1 || url.port == 443) &&
+            url.userInfo == null &&
+            allowedHosts.any { url.host == it || url.host.endsWith(".$it") }
 
     private fun proxy(target: String?, range: String?): WebResourceResponse {
         var current = try {
