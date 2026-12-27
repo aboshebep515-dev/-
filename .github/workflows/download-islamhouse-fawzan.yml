@@ -1,0 +1,46 @@
+name: Download official IslamHouse materials - Sheikh Al-Fawzan
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/download_islamhouse_fawzan.py"
+      - ".github/workflows/download-islamhouse-fawzan.yml"
+    branches:
+      - "repair/fawzan-source-20261227"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: islamhouse-fawzan-download
+  cancel-in-progress: false
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repair branch
+        uses: actions/checkout@v4
+        with:
+          ref: repair/fawzan-source-20261227
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install downloader dependency
+        run: python -m pip install --disable-pip-version-check requests
+
+      - name: Download and verify IslamHouse files
+        run: python scripts/download_islamhouse_fawzan.py
+
+      - name: Upload downloaded materials and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: islamhouse-fawzan-materials
+          path: islamhouse-fawzan-download.zip
+          if-no-files-found: error
+          retention-days: 30
