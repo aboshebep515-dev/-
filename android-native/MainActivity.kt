@@ -67,6 +67,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var pendingRequest: PendingTtsRequest? = null
 
+    @Volatile
+    private var activeTtsUtteranceId: String? = null
+
     private data class PendingTtsRequest(
         val text: String,
         val utteranceId: String,
@@ -260,6 +263,7 @@ class MainActivity : AppCompatActivity() {
         instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 mainHandler.post {
+                    if (utteranceId == null || utteranceId != activeTtsUtteranceId) return@post
                     emitEvent(
                         JSONObject().apply {
                             put("type", "start")
@@ -271,6 +275,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onDone(utteranceId: String?) {
                 mainHandler.post {
+                    if (utteranceId == null || utteranceId != activeTtsUtteranceId) return@post
+                    activeTtsUtteranceId = null
                     abandonAudioFocusCompat()
                     emitEvent(
                         JSONObject().apply {
@@ -284,6 +290,8 @@ class MainActivity : AppCompatActivity() {
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
                 mainHandler.post {
+                    if (utteranceId == null || utteranceId != activeTtsUtteranceId) return@post
+                    activeTtsUtteranceId = null
                     abandonAudioFocusCompat()
                     emitEvent(
                         JSONObject().apply {
@@ -297,6 +305,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onError(utteranceId: String?, errorCode: Int) {
                 mainHandler.post {
+                    if (utteranceId == null || utteranceId != activeTtsUtteranceId) return@post
+                    activeTtsUtteranceId = null
                     abandonAudioFocusCompat()
                     emitEvent(
                         JSONObject().apply {
@@ -518,12 +528,14 @@ class MainActivity : AppCompatActivity() {
         instance.setSpeechRate(req.rate.coerceIn(0.5f, 2.0f))
         instance.setPitch(req.pitch.coerceIn(0.5f, 2.0f))
 
+        activeTtsUtteranceId = req.utteranceId
         requestAudioFocusCompat()
 
         // No KEY_PARAM_STREAM on API 21+ — AudioAttributes already configured once in onInit
         val params = Bundle()
         val rc = instance.speak(req.text, TextToSpeech.QUEUE_FLUSH, params, req.utteranceId)
         if (rc != TextToSpeech.SUCCESS) {
+            if (activeTtsUtteranceId == req.utteranceId) activeTtsUtteranceId = null
             abandonAudioFocusCompat()
             emitEvent(
                 JSONObject().apply {
@@ -641,6 +653,7 @@ class MainActivity : AppCompatActivity() {
         fun stop() {
             mainHandler.post {
                 pendingRequest = null
+                activeTtsUtteranceId = null
                 abandonAudioFocusCompat()
                 tts?.stop()
                 emitEvent(JSONObject().apply { put("type", "stop") })
