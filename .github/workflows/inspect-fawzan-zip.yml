@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify and extract project archive
+      - name: Verify and extract uploaded project archive
         run: |
           set -e
           test -f fawzan-fixed.zip
