@@ -1,4 +1,4 @@
-name: Validate Fawzan Web, Android Kotlin, Secure Proxy, Gallery Save, TTS Race, PDF Reader and Import Cancellation
+name: Validate Fawzan Web, Android Kotlin, Secure Proxy, Gallery Save, TTS Race, PDF Reader and Legacy File Export
 on:
   push:
     branches: [main]
