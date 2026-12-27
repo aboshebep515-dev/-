@@ -110,6 +110,8 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
   useEffect(() => {
     return () => {
       seriesImportAbortRef.current?.abort();
+      lessonAbortRef.current?.abort();
+      packageAbortRef.current?.abort();
     };
   }, []);
 
