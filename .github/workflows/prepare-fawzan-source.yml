@@ -1,0 +1,31 @@
+name: Prepare Fawzan Source Branch
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/prepare-fawzan-source.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract uploaded source into isolated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          test -f fawzan-fixed.zip
+          mkdir -p /tmp/fawzan-source
+          unzip -q fawzan-fixed.zip -d /tmp/fawzan-source
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c repair/fawzan-source-20261227
+          cp -a /tmp/fawzan-source/. .
+          git add -A
+          git commit -m "Extract Fawzan project source for repair review"
+          git push origin repair/fawzan-source-20261227
