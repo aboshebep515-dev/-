@@ -23,6 +23,7 @@ import {
   X
 } from 'lucide-react';
 import {
+  AUDIO_LESSON_TRACK_FILE_MAP,
   AUDIO_SERIES_SOURCE_AUDIT,
   BOOK_SOURCE_AUDIT,
   EXCLUDED_BOOK_SOURCE_AUDIT,
@@ -581,6 +582,19 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
         const audit = AUDIO_SERIES_SOURCE_AUDIT[series.id];
         if (!audit?.verifiedArchiveId) continue;
 
+        const lessonMappings = AUDIO_LESSON_TRACK_FILE_MAP[series.id];
+        if (!lessonMappings || series.lessons.some((lesson) => !lessonMappings[lesson.id])) {
+          appendBatchLog({
+            timestamp: new Date().toISOString(),
+            kind: 'audio',
+            targetId: series.id,
+            title: series.title,
+            status: 'error',
+            message: 'تم تجاوز السلسلة: لا توجد مطابقة موثقة لكل ملف صوتي مع درسه. لم نحفظ أي تسجيل اعتماداً على ترتيب القائمة.'
+          });
+          continue;
+        }
+
         setBatchStatusMsg(`جاري جلب فهرس التسجيلات الأصلية لـ ${series.title}...`);
         let tracks: ArchiveAudioTrack[] = [];
         try {
@@ -608,8 +622,19 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
           if (batchLimit > 0 && processed >= batchLimit) break;
 
           const lesson = series.lessons[idx];
-          const track = tracks[idx];
-          if (!track) break;
+          const mappedFileName = lessonMappings[lesson.id];
+          const track = tracks.find((candidate) => candidate.name === mappedFileName);
+          if (!track) {
+            appendBatchLog({
+              timestamp: new Date().toISOString(),
+              kind: 'audio',
+              targetId: makeAudioLessonKey(series.id, lesson.id),
+              title: lesson.title,
+              status: 'error',
+              message: `ملف التسجيل المعتمد «${mappedFileName}» غير موجود في فهرس المصدر؛ تم تجاوز الدرس دون حفظ.`
+            });
+            continue;
+          }
 
           const lessonKey = makeAudioLessonKey(series.id, lesson.id);
           const existing = await getAudioFromDb(series.id, lesson.id);
