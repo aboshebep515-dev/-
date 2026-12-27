@@ -176,6 +176,7 @@ export const GoldenTreeView: React.FC<GoldenTreeViewProps> = ({
       </div>
 
       {showTree && (
+        <>
         {/* Header Banner matching screenshot */}
         <div className="rounded-3xl bg-gradient-to-b from-[#2A0712] to-[#1B040B] border border-[#FACC15]/35 px-4 py-5 text-center shadow-lg">
           <div className="flex items-center justify-center gap-2.5">
@@ -300,9 +301,7 @@ export const GoldenTreeView: React.FC<GoldenTreeViewProps> = ({
               {renderNodeButton(TREE_NODES.find((n) => n.side === 'bottom')!)}
             </div>
           </div>
-        </div>
-  
-  
+        </>
       )}
 
       {/* Selected Branch Books Explorer */}
