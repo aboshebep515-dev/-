@@ -274,6 +274,16 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
 
   const playLesson = (lesson: AudioLesson) => {
     setActiveLesson(lesson);
+    const lessonKey = makeAudioLessonKey(selectedSeries?.id || '', lesson.id);
+    const hasLocalRecording = importedAudioKeys.has(lessonKey);
+    const hasVerifiedRemoteMapping = Boolean(
+      selectedSeries && AUDIO_LESSON_TRACK_FILE_MAP[selectedSeries.id]?.[lesson.id]
+    );
+    if (!hasLocalRecording && !hasVerifiedRemoteMapping) {
+      setIsPlaying(false);
+      onNotify('لا يوجد تسجيل موثّق مربوط بهذا الدرس حتى الآن. يمكنك استيراد الملف المطابق يدوياً من قاعدة البيانات.');
+      return;
+    }
     setIsPlaying(true);
     window.setTimeout(() => {
       audioRef.current?.play().catch(() => {
@@ -876,7 +886,6 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
       {/* Lessons List */}
       <div className="space-y-2">
         {filteredLessons.map((lesson) => {
-          const origIdx = selectedSeries.lessons.findIndex((l) => l.id === lesson.id);
           const key = makeAudioLessonKey(selectedSeries.id, lesson.id);
           const isImported = importedAudioKeys.has(key);
           const isCurrent = activeLesson?.id === lesson.id;
