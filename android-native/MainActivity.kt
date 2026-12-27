@@ -701,6 +701,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun beginFile(fileName: String, mimeType: String): String {
+            var createdUri: Uri? = null
             return try {
                 val safeName = fileName.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "fawzan_file" }
                 val mime = mimeType.ifBlank { "application/octet-stream" }
@@ -717,11 +718,23 @@ class MainActivity : AppCompatActivity() {
                     dir.mkdirs()
                     Uri.fromFile(java.io.File(dir, safeName))
                 }
-                val out = contentResolver.openOutputStream(uri) ?: return ""
+                createdUri = uri
+                val out = contentResolver.openOutputStream(uri)
+                if (out == null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contentResolver.delete(uri, null, null)
+                    else uri.path?.let { java.io.File(it).delete() }
+                    return ""
+                }
                 val id = UUID.randomUUID().toString()
                 openFiles[id] = Pair(uri, out)
                 id
             } catch (_: Throwable) {
+                createdUri?.let { uri ->
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contentResolver.delete(uri, null, null)
+                        else uri.path?.let { java.io.File(it).delete() }
+                    } catch (_: Throwable) { }
+                }
                 ""
             }
         }
@@ -739,20 +752,28 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun finishFile(id: String, ok: Boolean): Boolean {
+            val (uri, out) = openFiles.remove(id) ?: return false
             return try {
-                val (uri, out) = openFiles.remove(id) ?: return false
                 out.close()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     if (ok) {
                         val values = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-                        contentResolver.update(uri, values, null, null)
+                        if (contentResolver.update(uri, values, null, null) <= 0) {
+                            throw IllegalStateException("تعذر إظهار الملف في التنزيلات")
+                        }
                     } else {
                         contentResolver.delete(uri, null, null)
                     }
+                } else if (!ok) {
+                    uri.path?.let { java.io.File(it).delete() }
                 }
                 if (ok) showNotification("تراث الشيخ صالح الفوزان", "اكتمل حفظ الملف في التنزيلات")
                 ok
             } catch (_: Throwable) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) contentResolver.delete(uri, null, null)
+                    else uri.path?.let { java.io.File(it).delete() }
+                } catch (_: Throwable) { }
                 false
             }
         }
@@ -824,17 +845,25 @@ class MainActivity : AppCompatActivity() {
                 val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                     ?: return false
 
-                contentResolver.openOutputStream(uri)?.use { out: OutputStream ->
-                    out.write(bytes)
-                    out.flush()
-                } ?: return false
+                try {
+                    contentResolver.openOutputStream(uri)?.use { out: OutputStream ->
+                        out.write(bytes)
+                        out.flush()
+                    } ?: throw IllegalStateException("تعذر فتح ملف الصورة للحفظ")
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    values.clear()
-                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                    contentResolver.update(uri, values, null, null)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val publishValues = ContentValues().apply {
+                            put(MediaStore.Images.Media.IS_PENDING, 0)
+                        }
+                        if (contentResolver.update(uri, publishValues, null, null) <= 0) {
+                            throw IllegalStateException("تعذر إظهار الصورة في المعرض")
+                        }
+                    }
+                    true
+                } catch (error: Throwable) {
+                    try { contentResolver.delete(uri, null, null) } catch (_: Throwable) { }
+                    throw error
                 }
-                true
             } catch (_: Throwable) {
                 false
             }
