@@ -93,6 +93,37 @@ export const AboutAppView: React.FC<AboutSectionProps> = ({ onBackHome }) => {
           </div>
         </div>
 
+        {/* Content reuse permission and provenance */}
+        <section id="content-documentation" className="rounded-3xl bg-[#160309] border border-[#FACC15]/40 p-4 sm:p-6 space-y-4">
+          <div className="space-y-1">
+            <h3 className="font-amiri text-xl sm:text-2xl font-bold text-[#FACC15]">توثيق المحتوى وحقوق إعادة النشر</h3>
+            <p className="text-xs text-[#D6B4BC]">سياسة إعادة استخدام المواد المنشورة في IslamHouse.com</p>
+          </div>
+          <img
+            src="/content-rights/islamhouse-republication-policy.svg"
+            alt="صورة توثيقية لشروط إعادة نشر محتوى IslamHouse"
+            className="w-full rounded-2xl border border-[#FACC15]/30 bg-white"
+            loading="lazy"
+          />
+          <div className="rounded-2xl bg-[#23060F] border border-[#FACC15]/25 p-4 space-y-3 text-sm leading-8 text-[#FDF6E9]">
+            <p className="font-bold text-[#FACC15]">نص سياسة الموقع المنشورة:</p>
+            <p>نسمح بتنزيل المحتوى وإعادة نشره وطباعته وتوزيعه، وتخزينه للعمل دون اتصال، واستخدامه في التطبيقات والمواقع والمشروعات التجارية وغير التجارية، وتغيير تنسيق الملف ما دام النص الأصلي نفسه لم يتغير. ولا تحتاج إلى إذن مسبق إذا التزمت بالشروط التالية:</p>
+            <ol className="list-decimal pr-5 space-y-1">
+              <li>لا تعدّل النص الأصلي: لا إضافة ولا حذف ولا تغيير في المحتوى الذي تنسبه إلى مواقعنا.</li>
+              <li>اذكر المصدر بوضوح: IslamHouse.com، مع اسم المؤلف أو المترجم أو الناشر إذا كانت بياناته موجودة.</li>
+              <li>احفظ بيانات النسخة والمصدر، وحدّث النسخة عند صدور نسخة أحدث.</li>
+              <li>أرسل الملاحظات العلمية أو اللغوية إلى الموقع لتصحيح النسخة الأصلية.</li>
+            </ol>
+            <p>كما تمنع السياسة حذف بيانات المصدر أو المؤلف أو المترجم أو الناشر، أو الادعاء بملكية المحتوى أو حقوق حصرية عليه، أو تسجيله كإصدار جديد باسم ناشر آخر.</p>
+            <p className="text-[#FACC15] font-bold">تطبيق هذه الشروط: تُعرض المواد الأصلية دون تغيير، مع حفظ بيانات مؤلفها وناشرها ومصدرها. ولا يشمل هذا التوثيق أي مادة منسوبة لطرف ثالث إلا إذا كانت صفحة مادتها نفسها تسمح بإعادة النشر.</p>
+          </div>
+          <div className="flex flex-col gap-2 text-xs text-[#D6B4BC]">
+            <p>المصدر الرسمي للنص: <a className="underline text-[#FACC15]" href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/blob/main/README_AR.md" target="_blank" rel="noopener noreferrer">بوابة مطوري IslamHouse – سياسة الاستخدام العربية</a>.</p>
+            <p>تاريخ ووقت توثيق السياسة داخل التطبيق: 27 ديسمبر 2026، الساعة 10:30 مساءً، بتوقيت مصر (UTC+02:00).</p>
+            <p>الصورة أعلاه نسخة توثيقية مرئية من نص السياسة، وليست لقطة شاشة حرفية لصفحة الموقع.</p>
+          </div>
+        </section>
+
         <div className="rounded-2xl bg-[#160309] border border-[#FACC15]/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-right space-y-1">
             <h3 className="font-bold text-sm text-[#FACC15]">
