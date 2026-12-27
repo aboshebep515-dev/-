@@ -27,6 +27,32 @@ function isAllowedScholarHost(hostname: string): boolean {
   );
 }
 
+/** Follow only HTTPS redirects that remain inside the scholarly host allowlist. */
+async function fetchAllowedScholarUrl(url: URL, init: RequestInit): Promise<Response> {
+  let current = new URL(url.toString());
+  for (let hop = 0; hop <= 5; hop++) {
+    if (current.protocol !== 'https:' || !isAllowedScholarHost(current.hostname)) {
+      throw new Error('Redirect target outside allowlisted scholarly hosts');
+    }
+    const response = await fetch(current, { ...init, redirect: 'manual' });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return response;
+    const location = response.headers.get('location');
+    if (!location) return response;
+    if (hop === 5) {
+      await response.body?.cancel();
+      throw new Error('Too many scholarly source redirects');
+    }
+    const next = new URL(location, current);
+    if (next.protocol !== 'https:' || !isAllowedScholarHost(next.hostname)) {
+      await response.body?.cancel();
+      throw new Error('Redirect target outside allowlisted scholarly hosts');
+    }
+    await response.body?.cancel();
+    current = next;
+  }
+  throw new Error('Unable to resolve scholarly source URL');
+}
+
 async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
@@ -220,20 +246,13 @@ async function startServer() {
     });
 
     try {
-      const upstream = await fetch(parsed.toString(), {
-        redirect: 'follow',
+      const upstream = await fetchAllowedScholarUrl(parsed, {
         signal: abortController.signal,
         headers: {
           'User-Agent': 'FawzanHeritageArchive/1.0 (+https://archive.org)',
           ...(typeof req.headers.range === 'string' ? { Range: req.headers.range } : {})
         }
       });
-
-      const finalHost = new URL(upstream.url).hostname;
-      if (!isAllowedScholarHost(finalHost)) {
-        res.status(403).json({ error: 'Redirect target outside allowlisted scholarly hosts' });
-        return;
-      }
 
       if (!upstream.ok || !upstream.body) {
         res.status(upstream.status || 502).json({
@@ -311,17 +330,10 @@ async function startServer() {
     }
 
     try {
-      const upstream = await fetch(parsed.toString(), {
-        redirect: 'follow',
+      const upstream = await fetchAllowedScholarUrl(parsed, {
         signal: abortController.signal,
         headers: reqHeaders
       });
-
-      const finalHost = new URL(upstream.url).hostname;
-      if (!isAllowedScholarHost(finalHost)) {
-        res.status(403).json({ error: 'Redirect target outside allowlisted scholarly hosts' });
-        return;
-      }
 
       if (!upstream.ok || !upstream.body) {
         res.status(upstream.status || 502).json({
