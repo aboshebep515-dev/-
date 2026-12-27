@@ -1,0 +1,28 @@
+name: Validate Fawzan Web Project
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/validate-fawzan.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check archive integrity
+        run: unzip -t fawzan-fixed.zip
+      - name: Extract source
+        run: unzip -q fawzan-fixed.zip -d project
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        working-directory: project
+        run: bun install --frozen-lockfile
+      - name: TypeScript check
+        working-directory: project
+        run: bun run lint
+      - name: Web production build only (no APK)
+        working-directory: project
+        run: bun run build
