@@ -31,7 +31,13 @@ function isAllowedScholarHost(hostname: string): boolean {
 async function fetchAllowedScholarUrl(url: URL, init: RequestInit): Promise<Response> {
   let current = new URL(url.toString());
   for (let hop = 0; hop <= 5; hop++) {
-    if (current.protocol !== 'https:' || !isAllowedScholarHost(current.hostname)) {
+    if (
+      current.protocol !== 'https:' ||
+      !isAllowedScholarHost(current.hostname) ||
+      (current.port !== '' && current.port !== '443') ||
+      current.username !== '' ||
+      current.password !== ''
+    ) {
       throw new Error('Redirect target outside allowlisted scholarly hosts');
     }
     const response = await fetch(current, { ...init, redirect: 'manual' });
@@ -43,7 +49,13 @@ async function fetchAllowedScholarUrl(url: URL, init: RequestInit): Promise<Resp
       throw new Error('Too many scholarly source redirects');
     }
     const next = new URL(location, current);
-    if (next.protocol !== 'https:' || !isAllowedScholarHost(next.hostname)) {
+    if (
+      next.protocol !== 'https:' ||
+      !isAllowedScholarHost(next.hostname) ||
+      (next.port !== '' && next.port !== '443') ||
+      next.username !== '' ||
+      next.password !== ''
+    ) {
       await response.body?.cancel();
       throw new Error('Redirect target outside allowlisted scholarly hosts');
     }
