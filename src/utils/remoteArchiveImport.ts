@@ -563,7 +563,12 @@ export async function importArchiveBookToDb(
   archiveItemId: string,
   signal?: AbortSignal
 ): Promise<LocalBookRecord> {
+  const throwIfAborted = () => {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  };
+  throwIfAborted();
   const assets = await fetchArchiveBookAssets(archiveItemId, signal);
+  throwIfAborted();
   if (!assets) {
     throw new Error(`لا يوجد ملف PDF متاح في الأرشيف (${archiveItemId})`);
   }
@@ -572,6 +577,8 @@ export async function importArchiveBookToDb(
     signal,
     fallbackTotalBytes: assets.pdfSizeBytes
   });
+  throwIfAborted();
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!pdfBlob || pdfBlob.size < 4096) {
     throw new Error('ملف PDF المسترجع فارغ أو تالف');
   }
@@ -638,7 +645,8 @@ export async function importArchiveBookToDb(
       archiveItemId,
       parsedPagesOverride: parsedPages,
       tocOverride: toc,
-      textExtractionMethod: extractionMethod
+      textExtractionMethod: extractionMethod,
+      signal
     }
   );
 }
@@ -684,6 +692,7 @@ export async function importArchiveVolumeToDb(
   }
 
   const sha256 = await computeBlobSha256(pdfBlob);
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
   // Preserve verified extracted text pages when this volume already has clean corpus or embedded text
   let parsedPages: ParsedBookPage[] | undefined;
@@ -720,6 +729,7 @@ export async function importArchiveVolumeToDb(
 
     if (!parsedPages || parsedPages.length === 0) {
       const pdfExtracted = await extractPdfPagesAndToc(pdfBlob);
+      if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       if (pdfExtracted.parsedPages && pdfExtracted.parsedPages.length > 0) {
         parsedPages = pdfExtracted.parsedPages;
         toc = pdfExtracted.toc;
@@ -744,7 +754,8 @@ export async function importArchiveVolumeToDb(
       archiveItemId: volumeMeta.archiveItemId,
       parsedPagesOverride: parsedPages || [],
       tocOverride: toc,
-      textExtractionMethod: extractionMethod
+      textExtractionMethod: extractionMethod,
+      signal: options.signal
     }
   );
 
