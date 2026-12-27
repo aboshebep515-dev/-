@@ -55,26 +55,59 @@ object LocalServer {
         url.protocol == "https" && allowedHosts.any { url.host == it || url.host.endsWith(".$it") }
 
     private fun proxy(target: String?, range: String?): WebResourceResponse {
-        val url = URL(target ?: return error(400))
-        if (!allowed(url)) return error(403)
-        val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 20000
-        connection.readTimeout = 30000
-        connection.setRequestProperty("User-Agent", "FawzanHeritageArchive/1.0")
-        connection.setRequestProperty("Accept-Encoding", "identity")
-        if (range != null) connection.setRequestProperty("Range", range)
-        val status = connection.responseCode
-        if (!allowed(connection.url) || status !in listOf(200, 206)) {
-            connection.disconnect()
-            return error(if (status >= 400) status else 502)
+        var current = try {
+            URL(target ?: return error(400))
+        } catch (_: Throwable) {
+            return error(400)
         }
-        val headers = mutableMapOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
-        connection.getHeaderField("Content-Length")?.let { headers["Content-Length"] = it }
-        connection.getHeaderField("Content-Range")?.let { headers["Content-Range"] = it }
-        val mime = connection.contentType?.substringBefore(';') ?: "application/octet-stream"
-        return WebResourceResponse(
-            mime, null, status, if (status == 206) "Partial Content" else "OK", headers, connection.inputStream
-        )
+        if (!allowed(current)) return error(403)
+
+        for (hop in 0..5) {
+            if (!allowed(current)) return error(403)
+            val connection = try {
+                (current.openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 20000
+                    readTimeout = 30000
+                    setRequestProperty("User-Agent", "FawzanHeritageArchive/1.0")
+                    setRequestProperty("Accept-Encoding", "identity")
+                    if (range != null) setRequestProperty("Range", range)
+                }
+            } catch (_: Throwable) {
+                return error(502)
+            }
+
+            val status = try {
+                connection.responseCode
+            } catch (_: Throwable) {
+                connection.disconnect()
+                return error(502)
+            }
+
+            if (status in 300..399) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank() || hop == 5) return error(502)
+                val next = try { URL(current, location) } catch (_: Throwable) { return error(400) }
+                if (!allowed(next)) return error(403)
+                current = next
+                continue
+            }
+
+            if (status !in listOf(200, 206) || !allowed(connection.url)) {
+                connection.disconnect()
+                return error(if (status >= 400) status else 502)
+            }
+
+            val headers = mutableMapOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
+            connection.getHeaderField("Content-Length")?.let { headers["Content-Length"] = it }
+            connection.getHeaderField("Content-Range")?.let { headers["Content-Range"] = it }
+            val mime = connection.contentType?.substringBefore(';') ?: "application/octet-stream"
+            return WebResourceResponse(
+                mime, null, status, if (status == 206) "Partial Content" else "OK", headers, connection.inputStream
+            )
+        }
+        return error(502)
     }
 
     private fun error(status: Int) = WebResourceResponse(
