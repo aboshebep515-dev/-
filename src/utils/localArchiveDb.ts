@@ -292,9 +292,9 @@ export async function extractPdfPagesAndToc(
     throwIfAborted();
     const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
     const pdf = await loadingTask.promise;
-    throwIfAborted();
 
     try {
+      throwIfAborted();
       const parsedPages: ParsedBookPage[] = [];
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         throwIfAborted();
