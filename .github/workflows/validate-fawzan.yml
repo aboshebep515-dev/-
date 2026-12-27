@@ -1,4 +1,4 @@
-name: Validate Fawzan Web, Android Kotlin, Safe Redirects, Audio Filtering and Full Import Cancellation
+name: Validate Fawzan Web, Android Kotlin, Proxy Failure Handling, Gallery Save and Import Cancellation
 on:
   push:
     branches: [main]
