@@ -438,9 +438,13 @@ export const AudioLibraryView: React.FC<AudioLibraryViewProps> = ({
           </button>
 
           <button
-            onClick={() => {
-              downloadAllAudiosCatalog(seriesList);
-              onNotify(`تم بدء تنزيل جميع السلاسل الصوتية (${seriesList.length} سلسلة)`);
+            onClick={async () => {
+              try {
+                await downloadAllAudiosCatalog(seriesList);
+                onNotify(`تم حفظ فهرس جميع السلاسل الصوتية (${seriesList.length} سلسلة)`);
+              } catch (err) {
+                onNotify(err instanceof Error ? err.message : 'تعذر حفظ فهرس الصوتيات');
+              }
             }}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FACC15] hover:bg-[#FEF08A] text-[#160309] text-xs font-bold transition-colors"
           >
