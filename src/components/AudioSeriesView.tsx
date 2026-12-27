@@ -78,10 +78,12 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
 
   const [importingSeriesId, setImportingSeriesId] = useState<string | null>(null);
   const [importingLessonKey, setImportingLessonKey] = useState<string | null>(null);
+  const [downloadingPackageKey, setDownloadingPackageKey] = useState<string | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lessonAbortRef = useRef<AbortController | null>(null);
+  const packageAbortRef = useRef<AbortController | null>(null);
   const sourceKeyRef = useRef('');
   const objectUrlRef = useRef<string | null>(null);
 
@@ -337,7 +339,33 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
         onNotify(err instanceof Error ? err.message : 'تعذر جلب صوت الدرس');
       }
     } finally {
+      if (lessonAbortRef.current === controller) lessonAbortRef.current = null;
       setImportingLessonKey(null);
+    }
+  };
+
+  const handleDownloadLessonPackage = async (series: AudioSeries, lesson: AudioLesson) => {
+    const key = makeAudioLessonKey(series.id, lesson.id);
+    if (downloadingPackageKey || importingLessonKey || importingSeriesId) return;
+    const controller = new AbortController();
+    packageAbortRef.current = controller;
+    setDownloadingPackageKey(key);
+    try {
+      const result = await downloadAudioLessonPackage(series, lesson, controller.signal);
+      if (!controller.signal.aborted) {
+        onNotify(result.sourceType === 'imported'
+          ? `تم تنزيل الملف الصوتي: ${result.fileName}`
+          : `تم تنزيل تفريغ الدرس: ${result.fileName}`);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        onNotify(err instanceof Error ? err.message : 'تعذر تنزيل الدرس');
+      }
+    } finally {
+      if (packageAbortRef.current === controller) {
+        packageAbortRef.current = null;
+        setDownloadingPackageKey(null);
+      }
     }
   };
 
@@ -845,7 +873,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 {!isImported && (
                   <button
-                    disabled={Boolean((importingLessonKey && !isFetching) || importingSeriesId)}
+                    disabled={Boolean((importingLessonKey && !isFetching) || importingSeriesId || downloadingPackageKey)}
                     onClick={() =>
                       isFetching
                         ? lessonAbortRef.current?.abort()
@@ -859,16 +887,24 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
                   </button>
                 )}
 
-                <button
-                  onClick={async () => {
-                    const res = await downloadAudioLessonPackage(selectedSeries, lesson);
-                    onNotify(`جاري تنزيل: ${res.fileName}`);
-                  }}
-                  aria-label={`تنزيل بيانات ${lesson.title}`}
-                  className="p-2 rounded-lg bg-[#1D040C] border border-amber-500/25 text-amber-300"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                </button>
+                {downloadingPackageKey === key ? (
+                  <button
+                    onClick={() => packageAbortRef.current?.abort()}
+                    aria-label={`إيقاف تنزيل ${lesson.title}`}
+                    className="p-2 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300"
+                  >
+                    <PauseCircle className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    disabled={Boolean(downloadingPackageKey || importingLessonKey || importingSeriesId)}
+                    onClick={() => handleDownloadLessonPackage(selectedSeries, lesson)}
+                    aria-label={`تنزيل بيانات ${lesson.title}`}
+                    className="p-2 rounded-lg bg-[#1D040C] border border-amber-500/25 text-amber-300 disabled:opacity-50"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           );
