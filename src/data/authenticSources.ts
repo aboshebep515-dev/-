@@ -25,6 +25,14 @@ export interface AudioSeriesSourceMetadata {
 }
 
 /**
+ * Exact Archive.org filename -> lesson ID mappings.
+ * Keep empty until every mapping has been checked against the recording title/content.
+ * Never infer a lesson match from list position: collections can contain extra editions,
+ * duplicate recordings, and files from multiple series.
+ */
+export const AUDIO_LESSON_TRACK_FILE_MAP: Record<string, Record<string, string>> = {};
+
+/**
  * كتب فهرسية أولية استُبعدت من قائمة الكتب المعتمدة لأنها تفتقر لملف PDF/متن رقمي مستقل موثق.
  */
 export const EXCLUDED_BOOK_SOURCE_AUDIT: Record<string, BookSourceMetadata> = {
