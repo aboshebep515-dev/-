@@ -15,7 +15,7 @@ import {
   SkipForward,
   X
 } from 'lucide-react';
-import { AUDIO_SERIES_SOURCE_AUDIT } from '../data/authenticSources';
+import { AUDIO_LESSON_TRACK_FILE_MAP, AUDIO_SERIES_SOURCE_AUDIT } from '../data/authenticSources';
 import { AudioLesson, AudioSeries } from '../types/heritage';
 import {
   downloadAllAudiosCatalog,
@@ -189,15 +189,19 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
           setAudioSourceLabel('محفوظ على الجهاز (يعمل بلا إنترنت)');
           return;
         }
-        const idx = selectedSeries.lessons.findIndex((l) => l.id === activeLesson.id);
-        const track = idx >= 0 ? streamTracks[idx] : undefined;
+        const mappedFileName = AUDIO_LESSON_TRACK_FILE_MAP[selectedSeries.id]?.[activeLesson.id];
+        const track = mappedFileName
+          ? streamTracks.find((candidate) => candidate.name === mappedFileName)
+          : undefined;
         if (track?.downloadUrl) {
           sourceKeyRef.current = lessonKey;
           setRemoteStreamUrl(`/api/audio-stream?url=${encodeURIComponent(track.downloadUrl)}`);
           setAudioSourceLabel('بث مباشر موثق عبر وسيط الخادم');
         } else {
           setAudioSourceLabel(
-            loadingTracks ? 'جاري التحقق من رابط البث...' : 'اضغط جلب MP3 أو استورد الملف للتشغيل'
+            loadingTracks
+              ? 'جاري التحقق من رابط البث...'
+              : 'لا يوجد ربط موثق لهذا الدرس بملف صوتي؛ استورد التسجيل المطابق يدوياً من قاعدة البيانات'
           );
         }
       })
@@ -297,7 +301,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
     }
   };
 
-  const handleImportSingleLesson = async (series: AudioSeries, lesson: AudioLesson, idx: number) => {
+  const handleImportSingleLesson = async (series: AudioSeries, lesson: AudioLesson) => {
     const key = makeAudioLessonKey(series.id, lesson.id);
     if (importingLessonKey || importingSeriesId) return;
     const audit = AUDIO_SERIES_SOURCE_AUDIT[series.id];
@@ -318,9 +322,12 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
               controller.signal,
               audit.extraArchiveIds
             );
-      const track = tracks[idx];
+      const mappedFileName = AUDIO_LESSON_TRACK_FILE_MAP[series.id]?.[lesson.id];
+      const track = mappedFileName
+        ? tracks.find((candidate) => candidate.name === mappedFileName)
+        : undefined;
       if (!track) {
-        throw new Error('لم يُعثر على ملف مطابق لترتيب هذا الدرس في الأرشيف');
+        throw new Error('لم يُعتمد بعد اسم ملف التسجيل المطابق لهذا الدرس. استخدم الاختيار اليدوي من قاعدة البيانات حتى تتم مراجعة المطابقة.');
       }
       const saved = await importArchiveAudioTrackToDb(
         series,
@@ -398,6 +405,10 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
 
     let added = 0;
     try {
+      const lessonMappings = AUDIO_LESSON_TRACK_FILE_MAP[series.id];
+      if (!lessonMappings || series.lessons.some((lesson) => !lessonMappings[lesson.id])) {
+        throw new Error('لم تكتمل مطابقة ملفات التسجيلات بدروس هذه السلسلة. أوقفنا الاستيراد التلقائي لمنع حفظ تسجيل تحت عنوان درس غير صحيح؛ استخدم الاختيار اليدوي من قاعدة البيانات.');
+      }
       const tracks =
         streamTracks.length > 0
           ? streamTracks
@@ -412,8 +423,11 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
       for (let i = 0; i < series.lessons.length; i++) {
         if (controller.signal.aborted) break;
         const lesson = series.lessons[i];
-        const track = tracks[i];
-        if (!track) break;
+        const mappedFileName = lessonMappings[lesson.id];
+        const track = tracks.find((candidate) => candidate.name === mappedFileName);
+        if (!track) {
+          throw new Error(`ملف التسجيل المعتمد للدرس رقم ${lesson.number} غير موجود في فهرس المصدر.`);
+        }
         const key = makeAudioLessonKey(series.id, lesson.id);
         const existing = await getAudioFromDb(series.id, lesson.id);
         if (controller.signal.aborted) break;
@@ -903,7 +917,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
                     onClick={() =>
                       isFetching
                         ? lessonAbortRef.current?.abort()
-                        : handleImportSingleLesson(selectedSeries, lesson, origIdx)
+                        : handleImportSingleLesson(selectedSeries, lesson)
                     }
                     aria-label={`حفظ MP3 للدرس ${lesson.title}`}
                     className="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#1D040C] border border-amber-500/30 text-amber-300 text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-50"
