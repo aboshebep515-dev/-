@@ -123,8 +123,13 @@ export async function downloadAllBooksCatalog(books: BookItem[]): Promise<void> 
 
 export async function downloadAudioLessonPackage(
   series: AudioSeries,
-  lesson: AudioLesson
+  lesson: AudioLesson,
+  signal?: AbortSignal
 ): Promise<{ sourceType: 'imported' | 'seeded'; fileName: string }> {
+  const throwIfAborted = () => {
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  };
+  throwIfAborted();
   let record: LocalAudioRecord | null = null;
   try {
     record = await getAudioFromDb(series.id, lesson.id);
@@ -132,6 +137,7 @@ export async function downloadAudioLessonPackage(
     // IndexedDB unavailable
   }
 
+  throwIfAborted();
   if (record?.sourceType !== 'imported') {
     // Fetch the real recording from the verified archive and keep it for offline use
     try {
@@ -141,7 +147,7 @@ export async function downloadAudioLessonPackage(
         const tracks = await fetchArchiveCombinedAudioTracks(
           audit.verifiedArchiveId,
           audit.secondaryArchiveId,
-          undefined,
+          signal,
           audit.extraArchiveIds
         );
         const track = tracks[index];
@@ -150,15 +156,18 @@ export async function downloadAudioLessonPackage(
             series,
             lesson,
             track,
-            track.archiveItemId || audit.verifiedArchiveId
+            track.archiveItemId || audit.verifiedArchiveId,
+            signal
           );
         }
       }
-    } catch {
+    } catch (err) {
+      if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) throw err;
       // offline or source unavailable: fall back to the transcript only
     }
   }
 
+  throwIfAborted();
   if (record?.sourceType === 'imported') {
     triggerDownload(record.blob, record.fileName);
     return { sourceType: 'imported', fileName: record.fileName };
