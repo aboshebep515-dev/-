@@ -148,6 +148,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
   const [pdfPageNum, setPdfPageNum] = useState(1);
   const [pdfTotalPages, setPdfTotalPages] = useState(0);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfRenderError, setPdfRenderError] = useState<string | null>(null);
   const [jumpInput, setJumpInput] = useState('');
   const [showToc, setShowToc] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
@@ -204,6 +205,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
     setDbRecord(null);
     setHasPdfBlob(false);
     setPdfTotalPages(0);
+    setPdfRenderError(null);
     setShowToc(false);
     setShowBookmarks(false);
     setShowSearch(false);
@@ -263,6 +265,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
     if (readerMode !== 'pdf' || !hasPdfBlob || !dbRecord) return;
 
     setPdfLoading(true);
+    setPdfRenderError(null);
     (async () => {
       try {
         const pdfjs = await import('pdfjs-dist');
@@ -309,6 +312,7 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
 
     let renderTask: ReturnType<Awaited<ReturnType<typeof doc.getPage>>['render']> | null = null;
 
+    setPdfRenderError(null);
     (async () => {
       try {
         const page = await doc.getPage(pdfPageNum);
@@ -316,7 +320,12 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
 
         const baseScale = zoom * 1.15;
         const viewport = page.getViewport({ scale: baseScale });
-        const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+        // Keep mobile canvas memory bounded; high-DPI full-page canvases can
+        // exhaust WebView memory and appear as a black page on mid-range phones.
+        const outputScale = Math.min(
+          window.devicePixelRatio || 1,
+          window.innerWidth < 768 ? 1.25 : 2
+        );
 
         canvas.width = Math.floor(viewport.width * outputScale);
         canvas.height = Math.floor(viewport.height * outputScale);
@@ -324,13 +333,16 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
         canvas.style.height = `${Math.floor(viewport.height)}px`;
 
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) throw new Error('تعذر إنشاء مساحة رسم PDF');
 
         ctx.save();
-        ctx.scale(outputScale, outputScale);
-        renderTask = page.render({ canvas, canvasContext: ctx, viewport });
-        await renderTask.promise;
-        ctx.restore();
+        try {
+          ctx.scale(outputScale, outputScale);
+          renderTask = page.render({ canvas, canvasContext: ctx, viewport });
+          await renderTask.promise;
+        } finally {
+          ctx.restore();
+        }
 
         if (cancelled) return;
 
@@ -361,8 +373,13 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
             }
           }
         }
-      } catch {
-        // ignore cancelled render tasks cleanly
+      } catch (err) {
+        // Navigation cancels the previous page render intentionally.
+        if (!cancelled) {
+          setPdfRenderError(
+            err instanceof Error ? err.message : 'تعذر عرض صفحة PDF'
+          );
+        }
       }
     })();
 
@@ -1236,6 +1253,12 @@ export const BookReaderModal: React.FC<BookReaderModalProps> = ({
                   <div className="py-16 flex flex-col items-center gap-2 text-xs reader-muted">
                     <Loader2 className="w-6 h-6 animate-spin text-[#FACC15]" />
                     <span>جاري تجهيز صفحات PDF...</span>
+                  </div>
+                ) : pdfRenderError ? (
+                  <div className="w-full py-10 px-4 text-center text-sm text-rose-200 space-y-2">
+                    <p>تعذر عرض هذه الصفحة من ملف PDF.</p>
+                    <p className="text-xs opacity-80">{pdfRenderError}</p>
+                    <p className="text-xs reader-muted">يمكنك العودة إلى المتن النصي إذا كان متاحاً أو إعادة فتح الكتاب.</p>
                   </div>
                 ) : (
                   <div
