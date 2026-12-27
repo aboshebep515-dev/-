@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check archive integrity
+      - name: Check original ZIP integrity
         run: unzip -t fawzan-fixed.zip
       - name: Extract source
         run: unzip -q fawzan-fixed.zip -d project
