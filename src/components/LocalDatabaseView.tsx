@@ -1576,25 +1576,29 @@ export const LocalDatabaseView: React.FC<LocalDatabaseViewProps> = ({
                   <span>تنزيل حزمة المشروع (.ZIP)</span>
                 </a>
                 <button
-                  onClick={() => {
-                    downloadJsonReport(
-                      {
-                        report: readinessReport,
-                        booksAudit: books.map((b) => ({
-                          ...b,
-                          importedInDb: bookRecords.get(b.id)?.sourceType === 'imported',
-                          audit: BOOK_SOURCE_AUDIT[b.id]
-                        })),
-                        audioSeriesAudit: seriesList.map((s) => ({
-                          seriesId: s.id,
-                          title: s.title,
-                          catalogedSlots: s.lessons.length,
-                          audit: AUDIO_SERIES_SOURCE_AUDIT[s.id]
-                        }))
-                      },
-                      'تقرير_جاهزية_محتوى_تراث_الفوزان.json'
-                    );
-                    onNotify('تم تصدير تقرير الجرد والمصادر بصيغة JSON');
+                  onClick={async () => {
+                    try {
+                      await downloadJsonReport(
+                        {
+                          report: readinessReport,
+                          booksAudit: books.map((b) => ({
+                            ...b,
+                            importedInDb: bookRecords.get(b.id)?.sourceType === 'imported',
+                            audit: BOOK_SOURCE_AUDIT[b.id]
+                          })),
+                          audioSeriesAudit: seriesList.map((s) => ({
+                            seriesId: s.id,
+                            title: s.title,
+                            catalogedSlots: s.lessons.length,
+                            audit: AUDIO_SERIES_SOURCE_AUDIT[s.id]
+                          }))
+                        },
+                        'تقرير_جاهزية_محتوى_تراث_الفوزان.json'
+                      );
+                      onNotify('تم حفظ تقرير الجرد والمصادر بصيغة JSON');
+                    } catch (err) {
+                      onNotify(err instanceof Error ? err.message : 'تعذر حفظ تقرير الجرد');
+                    }
                   }}
                   className="px-3.5 py-2 rounded-xl bg-[#FACC15] hover:bg-[#FEF08A] text-[#160309] text-xs font-bold inline-flex items-center gap-1.5"
                 >
