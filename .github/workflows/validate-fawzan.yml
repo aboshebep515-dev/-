@@ -1,4 +1,4 @@
-name: Validate Fawzan Web, Android Kotlin, Audio Cancellation Race Fix, and Abortable Persistence
+name: Validate Fawzan Web, Android Kotlin, Reliable Android File Export and Audio Cancellation
 on:
   push:
     branches: [main]
