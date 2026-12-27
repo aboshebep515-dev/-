@@ -1,4 +1,4 @@
-name: Validate Fawzan Web Project
+name: Validate Fawzan Web and Native Sources
 on:
   push:
     branches: [main]
@@ -12,17 +12,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check original ZIP integrity
-        run: unzip -t fawzan-fixed.zip
-      - name: Extract source
-        run: unzip -q fawzan-fixed.zip -d project
+        with:
+          ref: repair/fawzan-source-20261227
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
-        working-directory: project
         run: bun install --frozen-lockfile
       - name: TypeScript check
-        working-directory: project
         run: bun run lint
       - name: Web production build only (no APK)
-        working-directory: project
         run: bun run build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Compile Android Kotlin sources only (no APK)
+        run: gradle -p android :app:compileDebugKotlin
