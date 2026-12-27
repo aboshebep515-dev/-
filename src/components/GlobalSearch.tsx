@@ -295,7 +295,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
         محرك البحث الشامل في تراث الفوزان
       </h2>
       <p className="mt-2.5 text-xs sm:text-sm text-[#D6B4BC] max-w-xl mx-auto leading-relaxed">
-        ابحث بدقة في الكتب، شروح المتون، الفتاوى، الصوتيات، والمقالات (يدعم البحث الصوتي)
+        ابحث في عناوين الكتب ووصفها ومحاورها، وشروح المتون والفتاوى والصوتيات والمقالات. وللبحث في نص الصفحات استخدم البحث داخل الكتاب بعد استيراد نصه.
       </p>
 
       {/* Search Bar Box */}
