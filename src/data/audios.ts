@@ -1,40 +1,5 @@
 import { AudioSeries } from '../types/heritage';
 
-function padNum(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function expandSeries(
-  series: AudioSeries,
-  prefix: string,
-  targetCount: number,
-  lessonWord: string
-): AudioSeries {
-  const existingMap = new Map(series.lessons.map((l) => [l.number, l]));
-  const expanded: AudioSeries['lessons'] = [];
-  for (let i = 1; i <= targetCount; i++) {
-    const existing = existingMap.get(i);
-    if (existing) {
-      expanded.push(existing);
-    } else {
-      expanded.push({
-        id: `${prefix}-${padNum(i)}`,
-        number: i,
-        title: `${lessonWord} ${i}: ${series.title}`,
-        duration: series.id === 'audio-noor' ? '20:00' : '45:00',
-        durationSec: series.id === 'audio-noor' ? 1200 : 2700,
-        summary: `الدرس رقم ${i} من سلسلة ${series.title} (جاهز لاستيراد التسجيل الأصلي من الأرشيف الموثق).`,
-        transcriptExcerpt: `خانة الدرس رقم ${i} (${prefix}-${padNum(i)}) في سلسلة ${series.title} — استورد ملف MP3 الأصلي من الأرشيف للاستماع دون إنترنت.`
-      });
-    }
-  }
-  return {
-    ...series,
-    lessonsCount: targetCount,
-    lessons: expanded
-  };
-}
-
 const RAW_SERIES: AudioSeries[] = [
   {
     id: 'audio-tawheed',
@@ -311,22 +276,12 @@ const RAW_SERIES: AudioSeries[] = [
   }
 ];
 
-const SERIES_EXPAND_CONFIG: Record<string, { prefix: string; count: number; word: string }> = {
-  'audio-tawheed': { prefix: 'taw', count: 64, word: 'الدرس' },
-  'audio-wasitiyyah': { prefix: 'was', count: 34, word: 'الدرس' },
-  'audio-zad': { prefix: 'zad', count: 142, word: 'الدرس' },
-  'audio-bulugh': { prefix: 'bul', count: 120, word: 'الدرس' },
-  'audio-barbahari': { prefix: 'bar', count: 48, word: 'الدرس' },
-  'audio-usool3': { prefix: 'us3', count: 18, word: 'الدرس' },
-  'audio-tahawiyyah': { prefix: 'tah', count: 38, word: 'الدرس' },
-  'audio-noor': { prefix: 'nor', count: 320, word: 'الحلقة' },
-  'audio-nuniyyah': { prefix: 'nun', count: 64, word: 'الشريط' },
-  'audio-kashf': { prefix: 'ksh', count: 22, word: 'الدرس' },
-  'audio-luma': { prefix: 'lum', count: 12, word: 'الشريط' },
-  'audio-manhaj': { prefix: 'man', count: 30, word: 'المحاضرة' }
-};
-
-export const FAWZAN_AUDIO_SERIES: AudioSeries[] = RAW_SERIES.map((series) => {
-  const cfg = SERIES_EXPAND_CONFIG[series.id];
-  return cfg ? expandSeries(series, cfg.prefix, cfg.count, cfg.word) : series;
-});
+/**
+ * اعرض الدروس المعرّفة فعلياً في الفهرس فقط.
+ * لا ننشئ أرقاماً أو عناوين أو مدد تشغيل افتراضية؛
+ * تُضاف التسجيلات بعد توثيق ملفاتها وربطها يدوياً.
+ */
+export const FAWZAN_AUDIO_SERIES: AudioSeries[] = RAW_SERIES.map((series) => ({
+  ...series,
+  lessonsCount: series.lessons.length
+}));
