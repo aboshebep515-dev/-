@@ -151,6 +151,10 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
   useEffect(() => {
     if (!selectedSeries || !activeLesson) {
       sourceKeyRef.current = '';
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
       setLocalAudioUrl(null);
       setRemoteStreamUrl(null);
       setAudioSourceLabel('');
@@ -162,6 +166,10 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
     // Same lesson already has a source: do not restart it just because another download finished
     if (sourceKeyRef.current !== lessonKey) {
       sourceKeyRef.current = '';
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
       setLocalAudioUrl(null);
       setRemoteStreamUrl(null);
       setAudioSourceLabel('');
