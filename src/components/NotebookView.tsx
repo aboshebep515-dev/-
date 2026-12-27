@@ -24,6 +24,15 @@ interface NotebookViewProps {
   onBackHome: () => void;
 }
 
+const normalizeArabicSearch = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+
 const NOTE_CATEGORIES: NoteCategory[] = [
   'الكل',
   'فائدة علمية',
@@ -107,7 +116,7 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
   };
 
   const filteredNotes = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
+    const q = normalizeArabicSearch(searchText.trim());
     return [...notes]
       .sort((a, b) => {
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -117,9 +126,9 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
         const catMatch = selectedCategory === 'الكل' || n.category === selectedCategory;
         const textMatch =
           !q ||
-          n.title.toLowerCase().includes(q) ||
-          n.content.toLowerCase().includes(q) ||
-          n.category.toLowerCase().includes(q);
+          normalizeArabicSearch(n.title).includes(q) ||
+          normalizeArabicSearch(n.content).includes(q) ||
+          normalizeArabicSearch(n.category).includes(q);
         return catMatch && textMatch;
       });
   }, [notes, selectedCategory, searchText]);
