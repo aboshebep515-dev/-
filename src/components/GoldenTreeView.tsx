@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { BookItem } from '../types/heritage';
 import { downloadBookDocument } from '../utils/download';
-import { playRotaryTelephoneTick } from '../utils/sound';
 
 interface GoldenTreeViewProps {
   books: BookItem[];
@@ -113,6 +112,7 @@ export const GoldenTreeView: React.FC<GoldenTreeViewProps> = ({
   onBackHome
 }) => {
   const [selectedNodeId, setSelectedNodeId] = useState<TreeNodeId>('fiqh');
+  const [showTree, setShowTree] = useState(true);
 
   const nodeBooksMap = useMemo(() => {
     const map: Record<TreeNodeId, BookItem[]> = {
@@ -135,12 +135,7 @@ export const GoldenTreeView: React.FC<GoldenTreeViewProps> = ({
 
   const handleSelectNode = (id: TreeNodeId) => {
     setSelectedNodeId(id);
-    if (soundEnabled) {
-      playRotaryTelephoneTick();
-    }
-    window.setTimeout(() => {
-      document.getElementById('tree-selected-books')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 60);
+    setShowTree(false);
   };
 
   const renderNodeButton = (node: TreeNodeConfig) => {
@@ -180,137 +175,151 @@ export const GoldenTreeView: React.FC<GoldenTreeViewProps> = ({
         </button>
       </div>
 
-      {/* Header Banner matching screenshot */}
-      <div className="rounded-3xl bg-gradient-to-b from-[#2A0712] to-[#1B040B] border border-[#FACC15]/35 px-4 py-5 text-center shadow-lg">
-        <div className="flex items-center justify-center gap-2.5">
-          <span className="text-[#FACC15] text-xl select-none" aria-hidden="true">
-            ⚜
-          </span>
-          <h1 className="font-amiri text-3xl sm:text-4xl font-bold text-[#FACC15]">
-            الشجرة الذهبية
-          </h1>
-          <span className="text-[#FACC15] text-xl select-none" aria-hidden="true">
-            ⚜
-          </span>
-        </div>
-        <p className="mt-2 text-sm sm:text-base text-[#E2C7CD] max-w-lg mx-auto leading-relaxed">
-          استكشف تراث بقية السلف العلامة صالح الفوزان حفظه الله من خلال الشجرة الذهبية
-        </p>
-      </div>
-
-      {/* Visual Glowing Golden Tree Frame */}
-      <div className="relative rounded-3xl bg-[#120207] border border-[#FACC15]/35 px-3 sm:px-8 pt-6 pb-8 shadow-2xl overflow-hidden">
-        {/* Glowing SVG Trunk, Branches & Roots */}
-        <svg
-          viewBox="0 0 400 540"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full pointer-events-none"
-        >
-          <defs>
-            <linearGradient id="trunkGold" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#9A5B06" />
-              <stop offset="30%" stopColor="#FACC15" />
-              <stop offset="50%" stopColor="#FEF08A" />
-              <stop offset="70%" stopColor="#FACC15" />
-              <stop offset="100%" stopColor="#9A5B06" />
-            </linearGradient>
-            <linearGradient id="branchGold" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#FEF08A" />
-              <stop offset="50%" stopColor="#FACC15" />
-              <stop offset="100%" stopColor="#B45309" />
-            </linearGradient>
-            <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          {/* Spreading Glowing Roots at Bottom */}
-          <g filter="url(#goldGlow)" opacity="0.9">
-            <path d="M200,455 L110,538 L134,538 L200,470 Z" fill="url(#branchGold)" />
-            <path d="M200,458 L152,538 L170,538 L200,472 Z" fill="url(#branchGold)" />
-            <path d="M200,458 L248,538 L230,538 L200,472 Z" fill="url(#branchGold)" />
-            <path d="M200,455 L290,538 L266,538 L200,470 Z" fill="url(#branchGold)" />
-          </g>
-
-          {/* Main Central Golden Trunk */}
-          <rect
-            x="189"
-            y="105"
-            width="22"
-            height="375"
-            rx="6"
-            fill="url(#trunkGold)"
-            filter="url(#goldGlow)"
-          />
-
-          {/* Alternating Horizontal/Angled Branches */}
-          <g filter="url(#goldGlow)">
-            {/* Row 1 Right & Left */}
-            <path d="M210,188 L300,174 L300,188 L210,202 Z" fill="url(#branchGold)" />
-            <path d="M190,192 L100,178 L100,192 L190,206 Z" fill="url(#branchGold)" />
-
-            {/* Row 2 Right & Left */}
-            <path d="M210,268 L305,258 L305,272 L210,282 Z" fill="url(#branchGold)" />
-            <path d="M190,274 L95,264 L95,278 L190,288 Z" fill="url(#branchGold)" />
-
-            {/* Row 3 Right & Left */}
-            <path d="M210,348 L300,340 L300,354 L210,362 Z" fill="url(#branchGold)" />
-            <path d="M190,354 L100,346 L100,360 L190,368 Z" fill="url(#branchGold)" />
-          </g>
-
-          {/* Small decorative golden leaves along trunk */}
-          <ellipse cx="177" cy="222" rx="7" ry="4" transform="rotate(-25 177 222)" fill="#FEF08A" opacity="0.8" />
-          <ellipse cx="223" cy="242" rx="7" ry="4" transform="rotate(25 223 242)" fill="#FEF08A" opacity="0.8" />
-          <ellipse cx="177" cy="316" rx="7" ry="4" transform="rotate(-25 177 316)" fill="#FEF08A" opacity="0.8" />
-          <ellipse cx="223" cy="332" rx="7" ry="4" transform="rotate(25 223 332)" fill="#FEF08A" opacity="0.8" />
-        </svg>
-
-        {/* Interactive Tree Nodes Layout */}
-        <div className="relative z-10 max-w-md mx-auto flex flex-col items-center">
-          {/* Top Main Root Medallion */}
-          <div className="w-[152px] h-[152px] sm:w-[172px] sm:h-[172px] rounded-full bg-gradient-to-b from-[#2B0712] to-[#140308] border-[4px] border-[#FACC15] shadow-[0_0_32px_rgba(250,204,21,0.55)] flex flex-col items-center justify-center text-center p-3">
-            <span className="font-amiri text-xl sm:text-2xl font-bold text-[#FACC15] leading-tight">
-              تراث الفوزان
+      {showTree && (
+        {/* Header Banner matching screenshot */}
+        <div className="rounded-3xl bg-gradient-to-b from-[#2A0712] to-[#1B040B] border border-[#FACC15]/35 px-4 py-5 text-center shadow-lg">
+          <div className="flex items-center justify-center gap-2.5">
+            <span className="text-[#FACC15] text-xl select-none" aria-hidden="true">
+              ⚜
             </span>
-            <span className="text-xs sm:text-sm font-bold text-[#FDF6E9] mt-1 leading-snug">
-              الجذر العلمي الرئيسي
+            <h1 className="font-amiri text-3xl sm:text-4xl font-bold text-[#FACC15]">
+              الشجرة الذهبية
+            </h1>
+            <span className="text-[#FACC15] text-xl select-none" aria-hidden="true">
+              ⚜
             </span>
           </div>
-
-          {/* 3 Paired Rows (Right + Left in RTL) */}
-          <div className="w-full space-y-3 sm:space-y-4 mt-3">
-            {[1, 2, 3].map((rowNum) => {
-              const rightNode = TREE_NODES.find((n) => n.side === 'right' && n.row === rowNum);
-              const leftNode = TREE_NODES.find((n) => n.side === 'left' && n.row === rowNum);
-              return (
-                <div
-                  key={rowNum}
-                  className="flex items-center justify-between gap-8 sm:gap-16 px-1 sm:px-4"
-                >
-                  {rightNode && renderNodeButton(rightNode)}
-                  {leftNode && renderNodeButton(leftNode)}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Bottom Center Node */}
-          <div className="mt-2">
-            {renderNodeButton(TREE_NODES.find((n) => n.side === 'bottom')!)}
+          <p className="mt-2 text-sm sm:text-base text-[#E2C7CD] max-w-lg mx-auto leading-relaxed">
+            استكشف تراث بقية السلف العلامة صالح الفوزان حفظه الله من خلال الشجرة الذهبية
+          </p>
+        </div>
+  
+        {/* Visual Glowing Golden Tree Frame */}
+        <div className="relative rounded-3xl bg-[#120207] border border-[#FACC15]/35 px-3 sm:px-8 pt-6 pb-8 shadow-2xl overflow-hidden">
+          {/* Glowing SVG Trunk, Branches & Roots */}
+          <svg
+            viewBox="0 0 400 540"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          >
+            <defs>
+              <linearGradient id="trunkGold" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#9A5B06" />
+                <stop offset="30%" stopColor="#FACC15" />
+                <stop offset="50%" stopColor="#FEF08A" />
+                <stop offset="70%" stopColor="#FACC15" />
+                <stop offset="100%" stopColor="#9A5B06" />
+              </linearGradient>
+              <linearGradient id="branchGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#FEF08A" />
+                <stop offset="50%" stopColor="#FACC15" />
+                <stop offset="100%" stopColor="#B45309" />
+              </linearGradient>
+              <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+  
+            {/* Spreading Glowing Roots at Bottom */}
+            <g filter="url(#goldGlow)" opacity="0.9">
+              <path d="M200,455 L110,538 L134,538 L200,470 Z" fill="url(#branchGold)" />
+              <path d="M200,458 L152,538 L170,538 L200,472 Z" fill="url(#branchGold)" />
+              <path d="M200,458 L248,538 L230,538 L200,472 Z" fill="url(#branchGold)" />
+              <path d="M200,455 L290,538 L266,538 L200,470 Z" fill="url(#branchGold)" />
+            </g>
+  
+            {/* Main Central Golden Trunk */}
+            <rect
+              x="189"
+              y="105"
+              width="22"
+              height="375"
+              rx="6"
+              fill="url(#trunkGold)"
+              filter="url(#goldGlow)"
+            />
+  
+            {/* Alternating Horizontal/Angled Branches */}
+            <g filter="url(#goldGlow)">
+              {/* Row 1 Right & Left */}
+              <path d="M210,188 L300,174 L300,188 L210,202 Z" fill="url(#branchGold)" />
+              <path d="M190,192 L100,178 L100,192 L190,206 Z" fill="url(#branchGold)" />
+  
+              {/* Row 2 Right & Left */}
+              <path d="M210,268 L305,258 L305,272 L210,282 Z" fill="url(#branchGold)" />
+              <path d="M190,274 L95,264 L95,278 L190,288 Z" fill="url(#branchGold)" />
+  
+              {/* Row 3 Right & Left */}
+              <path d="M210,348 L300,340 L300,354 L210,362 Z" fill="url(#branchGold)" />
+              <path d="M190,354 L100,346 L100,360 L190,368 Z" fill="url(#branchGold)" />
+            </g>
+  
+            {/* Small decorative golden leaves along trunk */}
+            <ellipse cx="177" cy="222" rx="7" ry="4" transform="rotate(-25 177 222)" fill="#FEF08A" opacity="0.8" />
+            <ellipse cx="223" cy="242" rx="7" ry="4" transform="rotate(25 223 242)" fill="#FEF08A" opacity="0.8" />
+            <ellipse cx="177" cy="316" rx="7" ry="4" transform="rotate(-25 177 316)" fill="#FEF08A" opacity="0.8" />
+            <ellipse cx="223" cy="332" rx="7" ry="4" transform="rotate(25 223 332)" fill="#FEF08A" opacity="0.8" />
+          </svg>
+  
+          {/* Interactive Tree Nodes Layout */}
+          <div className="relative z-10 max-w-md mx-auto flex flex-col items-center">
+            {/* Top Main Root Medallion */}
+            <div className="w-[152px] h-[152px] sm:w-[172px] sm:h-[172px] rounded-full bg-gradient-to-b from-[#2B0712] to-[#140308] border-[4px] border-[#FACC15] shadow-[0_0_32px_rgba(250,204,21,0.55)] flex flex-col items-center justify-center text-center p-3">
+              <span className="font-amiri text-xl sm:text-2xl font-bold text-[#FACC15] leading-tight">
+                تراث الفوزان
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-[#FDF6E9] mt-1 leading-snug">
+                الجذر العلمي الرئيسي
+              </span>
+            </div>
+  
+            {/* 3 Paired Rows (Right + Left in RTL) */}
+            <div className="w-full space-y-3 sm:space-y-4 mt-3">
+              {[1, 2, 3].map((rowNum) => {
+                const rightNode = TREE_NODES.find((n) => n.side === 'right' && n.row === rowNum);
+                const leftNode = TREE_NODES.find((n) => n.side === 'left' && n.row === rowNum);
+                return (
+                  <div
+                    key={rowNum}
+                    className="flex items-center justify-between gap-8 sm:gap-16 px-1 sm:px-4"
+                  >
+                    {rightNode && renderNodeButton(rightNode)}
+                    {leftNode && renderNodeButton(leftNode)}
+                  </div>
+                );
+              })}
+            </div>
+  
+            {/* Bottom Center Node */}
+            <div className="mt-2">
+              {renderNodeButton(TREE_NODES.find((n) => n.side === 'bottom')!)}
+            </div>
           </div>
         </div>
-      </div>
+  
+  
+      )}
 
       {/* Selected Branch Books Explorer */}
       <div
         id="tree-selected-books"
         className="rounded-3xl bg-[#23060F] border border-[#FACC15]/30 p-4 sm:p-5 space-y-4"
       >
+        {!showTree && (
+          <button
+            type="button"
+            onClick={() => setShowTree(true)}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#270710] border border-[#FACC15]/40 text-xs font-bold text-[#FACC15]"
+          >
+            <ArrowRight className="w-4 h-4" />
+            العودة إلى الشجرة
+          </button>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#FACC15]/15">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-[#FACC15] text-[#160309] flex items-center justify-center shrink-0">
