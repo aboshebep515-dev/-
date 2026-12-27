@@ -152,8 +152,9 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    onNotify('تم تصدير جميع الملاحظات بنجاح');
+    // Keep the object URL alive briefly so Android/Chrome can begin the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    onNotify('تم تجهيز ملف الملاحظات للتنزيل');
   };
 
   return (
