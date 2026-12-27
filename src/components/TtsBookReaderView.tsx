@@ -262,7 +262,8 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
           setErrorText(mapTtsErrorCodeToArabic(event.code));
         }
       } else if (event.type === 'stop') {
-        activeNativeUtteranceIdRef.current = null;
+        // A delayed stop notification must not overwrite a newly started utterance.
+        if (activeNativeUtteranceIdRef.current) return;
         setPlaybackState('idle');
       }
     };
@@ -286,6 +287,7 @@ export const TtsBookReaderView: React.FC<TtsBookReaderViewProps> = ({
     setPageIdx(0);
     setPlaybackState('idle');
     speakQueueRef.current = [];
+    activeNativeUtteranceIdRef.current = null;
     nativeBridge?.stop?.();
     if (useBrowserFallback && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
