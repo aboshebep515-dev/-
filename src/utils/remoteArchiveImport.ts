@@ -103,7 +103,9 @@ async function fetchScholarResource(
       if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) throw err;
     }
   }
-  const direct = await fetch(targetUrl, { ...init, redirect: 'follow' });
+  // The local proxy validates every redirect hop against the allowlist.
+  // If it is unavailable, do not let the browser silently follow an unchecked redirect.
+  const direct = await fetch(targetUrl, { ...init, redirect: 'error' });
   if (!direct.ok) {
     throw new Error(`تعذر جلب الملف من المصدر (${direct.status})`);
   }
