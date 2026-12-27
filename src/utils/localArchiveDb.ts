@@ -342,11 +342,14 @@ export async function extractPdfPagesAndToc(
             }
           };
           await walk(outline);
+          throwIfAborted();
         }
-      } catch {
+      } catch (err) {
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
         // outline optional
       }
 
+      throwIfAborted();
       return {
         parsedPages: parsedPages.length > 0 ? parsedPages : undefined,
         toc: toc.length > 0 ? toc : undefined
