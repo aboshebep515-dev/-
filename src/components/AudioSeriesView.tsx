@@ -326,6 +326,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
           }
         }
       );
+      if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
       setImportStatus(null);
       const cp = loadImportCheckpoint();
       if (!cp.audioCompletedKeys.includes(key)) cp.audioCompletedKeys.push(key);
@@ -404,6 +405,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
         if (!track) break;
         const key = makeAudioLessonKey(series.id, lesson.id);
         const existing = await getAudioFromDb(series.id, lesson.id);
+        if (controller.signal.aborted) break;
         if (existing?.sourceType === 'imported' && existing.sizeBytes > 1024) continue;
 
         setImportStatus(`جاري حفظ الدرس ${i + 1} / ${series.lessons.length}: ${lesson.title}...`);
@@ -421,6 +423,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
               );
             }
           );
+          if (controller.signal.aborted) break;
           added++;
           if (!cp.audioCompletedKeys.includes(key)) cp.audioCompletedKeys.push(key);
           cp.lastAudioKey = key;
@@ -699,8 +702,14 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
 
           <button
             onClick={() => {
+              seriesImportAbortRef.current?.abort();
+              lessonAbortRef.current?.abort();
+              packageAbortRef.current?.abort();
               if (audioRef.current) audioRef.current.pause();
               setIsPlaying(false);
+              setImportingSeriesId(null);
+              setImportingLessonKey(null);
+              setDownloadingPackageKey(null);
               setSelectedSeries(null);
             }}
             className="px-3.5 py-2 min-h-[40px] rounded-xl emerald-card hover:border-amber-400/50 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
