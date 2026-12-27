@@ -319,6 +319,11 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
       onNotify('لا يوجد مصدر أرشيفي موثق لهذه السلسلة');
       return;
     }
+    const mappedFileName = AUDIO_LESSON_TRACK_FILE_MAP[series.id]?.[lesson.id];
+    if (!mappedFileName) {
+      onNotify('لم يُعتمد بعد اسم ملف التسجيل المطابق لهذا الدرس. استخدم الاختيار اليدوي من قاعدة البيانات حتى تتم مراجعة المطابقة.');
+      return;
+    }
     setImportingLessonKey(key);
     const controller = new AbortController();
     lessonAbortRef.current = controller;
@@ -332,10 +337,7 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
               controller.signal,
               audit.extraArchiveIds
             );
-      const mappedFileName = AUDIO_LESSON_TRACK_FILE_MAP[series.id]?.[lesson.id];
-      const track = mappedFileName
-        ? tracks.find((candidate) => candidate.name === mappedFileName)
-        : undefined;
+      const track = tracks.find((candidate) => candidate.name === mappedFileName);
       if (!track) {
         throw new Error('لم يُعتمد بعد اسم ملف التسجيل المطابق لهذا الدرس. استخدم الاختيار اليدوي من قاعدة البيانات حتى تتم مراجعة المطابقة.');
       }
