@@ -1,4 +1,4 @@
-name: Validate Fawzan Web, Android Kotlin, Secure Proxy, Gallery Save, TTS Race, PDF Rendering, Audio Memory Cleanup
+name: Validate Fawzan Web, Android Kotlin, Secure Proxy, Gallery Save, TTS Race, PDF Rendering, Audio Memory Cleanup, Verified Audio Mapping Guard
 on:
   push:
     branches: [main]
