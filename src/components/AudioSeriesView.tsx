@@ -342,8 +342,11 @@ export const AudioSeriesView: React.FC<AudioSeriesViewProps> = ({
         onNotify(err instanceof Error ? err.message : 'تعذر جلب صوت الدرس');
       }
     } finally {
-      if (lessonAbortRef.current === controller) lessonAbortRef.current = null;
-      setImportingLessonKey(null);
+      // An older aborted import must not clear the loading state of a newer import.
+      if (lessonAbortRef.current === controller) {
+        lessonAbortRef.current = null;
+        setImportingLessonKey(null);
+      }
     }
   };
 
