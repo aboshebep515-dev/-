@@ -1,8 +1,5 @@
 name: Build Fawzan Debug APK
 on:
-  push:
-    branches:
-      - repair/fawzan-source-20261227
   workflow_dispatch:
 permissions:
   contents: read
