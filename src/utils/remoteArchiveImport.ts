@@ -578,7 +578,6 @@ export async function importArchiveBookToDb(
     fallbackTotalBytes: assets.pdfSizeBytes
   });
   throwIfAborted();
-  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!pdfBlob || pdfBlob.size < 4096) {
     throw new Error('ملف PDF المسترجع فارغ أو تالف');
   }
@@ -590,14 +589,17 @@ export async function importArchiveBookToDb(
   }
 
   const isValidPdf = await verifyPdfBlobHeader(pdfBlob);
+  throwIfAborted();
   if (!isValidPdf) {
     throw new Error('المحتوى المسترجع ليس ملف PDF صحيحاً (%PDF- مفقودة)');
   }
 
   const sha256 = await computeBlobSha256(pdfBlob);
+  throwIfAborted();
 
   // Extract embedded text & outline TOC directly from PDF first
   const pdfExtracted = await extractPdfPagesAndToc(pdfBlob);
+  throwIfAborted();
   let parsedPages: ParsedBookPage[] | undefined = pdfExtracted.parsedPages;
   const toc: BookTocItem[] | undefined = pdfExtracted.toc;
   let extractionMethod: LocalBookRecord['textExtractionMethod'] =
@@ -632,6 +634,7 @@ export async function importArchiveBookToDb(
       }
     }
   }
+  throwIfAborted();
 
   const baseName = assets.pdfName.split('/').pop() || `${book.id}.pdf`;
   const file = new File([pdfBlob], baseName, { type: 'application/pdf' });
@@ -672,6 +675,7 @@ export async function importArchiveVolumeToDb(
     targetKey,
     onProgress: options.onProgress
   });
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
   if (!pdfBlob || pdfBlob.size < 4096) {
     throw new Error('ملف PDF المسترجع فارغ أو تالف');
@@ -687,6 +691,7 @@ export async function importArchiveVolumeToDb(
   }
 
   const isValidPdf = await verifyPdfBlobHeader(pdfBlob);
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!isValidPdf) {
     throw new Error('المحتوى المسترجع ليس ملف PDF صحيحاً (%PDF- مفقودة)');
   }
@@ -738,6 +743,7 @@ export async function importArchiveVolumeToDb(
     }
   }
 
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const baseName =
     volumeMeta.pdfName ||
     volumeMeta.pdfUrl.split('/').pop() ||
