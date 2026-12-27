@@ -903,7 +903,8 @@ export async function saveImportedAudioToDb(
       throwIfAborted();
     } catch (err) {
       if (options.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) throw err;
-      if (options.verifyPlayableAudio) {
+      // Manual imports must be playable by default; only an explicit false opts out.
+      if (options.verifyPlayableAudio !== false) {
         throw err;
       }
     }
