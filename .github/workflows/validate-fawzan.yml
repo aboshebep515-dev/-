@@ -1,4 +1,4 @@
-name: Validate Fawzan Web, Android Kotlin, Native Export Cleanup and Safe Redirects
+name: Validate Fawzan Web, Android Kotlin, Export Cleanup, Safe Redirects and Audio Filtering
 on:
   push:
     branches: [main]
