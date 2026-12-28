@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "scripts/download_islamhouse_fawzan.py"
+      - "scripts/verify_fawzan_books.py"
       - ".github/workflows/download-islamhouse-fawzan.yml"
     branches:
       - "repair/fawzan-source-20261227"
@@ -41,6 +42,12 @@ jobs:
         env:
           MAX_ITEMS: "3"
         run: python -u scripts/download_islamhouse_fawzan.py
+
+      - name: Verify downloaded books
+        if: always()
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          python -u scripts/verify_fawzan_books.py
 
       - name: Upload downloaded materials and diagnostic report
         if: always()
