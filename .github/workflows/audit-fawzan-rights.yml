@@ -33,6 +33,8 @@ jobs:
           sudo apt-get install -y -qq poppler-utils catdoc antiword tesseract-ocr tesseract-ocr-ara
           python -m pip install -q requests
       - name: Collect evidence
+        env:
+          OMP_THREAD_LIMIT: "1"   # stops tesseract workers fighting for cores
         run: python3 -u scripts/audit_fawzan_rights.py
       - name: Commit evidence (metadata only, no books)
         run: |
