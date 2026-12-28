@@ -20,7 +20,7 @@ concurrency:
 jobs:
   download:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 180
     steps:
       - name: Checkout repair branch
         uses: actions/checkout@v4
@@ -38,9 +38,10 @@ jobs:
       - name: Show runner disk space
         run: df -h .
 
-      - name: Download and verify up to 3 IslamHouse books
+      - name: Download and verify all IslamHouse books
         env:
-          MAX_ITEMS: "3"
+          MAX_ITEMS: "0"
+        timeout-minutes: 140
         run: python -u scripts/download_islamhouse_fawzan.py
 
       - name: Verify downloaded books
@@ -57,3 +58,4 @@ jobs:
           path: dist/islamhouse-fawzan/
           if-no-files-found: warn
           retention-days: 30
+          compression-level: 0

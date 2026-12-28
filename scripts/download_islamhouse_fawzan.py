@@ -10,7 +10,7 @@ from urllib3.util.retry import Retry
 BASE = "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy"
 AUTHOR_ID = "6829"
 OUT = Path("dist/islamhouse-fawzan")
-MAX_BYTES = 95 * 1024 * 1024
+MAX_BYTES = 500 * 1024 * 1024
 MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024
 LIMIT = 25
 MAX_PAGES = 30

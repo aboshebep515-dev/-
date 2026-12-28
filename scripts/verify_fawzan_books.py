@@ -41,8 +41,21 @@ def main():
     print(summary, *rows, sep="\n")
     esc = lambda s: s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
     print("::notice title=Books check::" + esc(summary))
-    for i in range(0, len(rows), 8)[:8]:
-        print(f"::notice title=Files {i+1}-{min(i+8, len(rows))}::" + esc("\n".join(rows[i:i+8])))
+    # Annotations are limited, so show only totals and problems here.
+    groups = {
+        "Damaged": [r for r in rows if "DAMAGED" in r],
+        "Duplicates": [r for r in rows if "DUPLICATE" in r],
+        "Failed downloads": [f"id={d['id']} {d.get('error','')[:150]} {d['source_url']}" for d in report["downloads"] if d["status"] == "failed"],
+        "API errors": [f"{e['stage']} id={e.get('id','')} {e['error'][:150]}" for e in report["errors"]],
+        "Items without a book file": [f"id={i['id']} {i['title'][:60]}" for i in report["items"]
+                                      if str(i["id"]) not in {str(d["id"]) for d in report["downloads"]}],
+    }
+    totals = (f"MB={sum(d['bytes'] for d in report['downloads'] if d['status']=='downloaded')/1048576:.0f} "
+              f"need_OCR={sum('scanned' in r for r in rows)}")
+    print("::notice title=Totals::" + esc(totals))
+    for title, lines in groups.items():
+        if lines:
+            print(f"::notice title={title} ({len(lines)})::" + esc("\n".join(lines[:20])))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write("## Books check\n\n" + summary + "\n\n" + "".join(f"- {r}\n" for r in rows))
