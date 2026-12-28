@@ -237,6 +237,14 @@ def main():
 
     for job in jobs:
         result = download(job)
+        if result["status"] == "downloaded":
+            first = next((d for d in report["downloads"]
+                          if d["status"] == "downloaded" and d["sha256"] == result["sha256"]), None)
+            if first:  # byte-identical: keep one copy, record the second source
+                if result["file"] != first["file"]:
+                    Path(result["file"]).unlink()
+                result.update(status="duplicate", duplicate_of=first["file"])
+                del result["file"]
         report["downloads"].append(result)
         report["summary"] = {
             "listed_items": len(listed),
