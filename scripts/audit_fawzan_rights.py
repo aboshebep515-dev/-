@@ -11,7 +11,7 @@ DEST = Path("docs/audit/fawzan")
 API = "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/get-item/{}/ar/json"
 PAGE = "https://islamhouse.com/ar/books/{}/"
 RIGHTS = re.compile(r"حقوق ?(ال)?(طبع|نشر|تاليف)|جميع الحقوق|الحقوق محفوظ|محفوظه? للمولف|لا يسمح|يمنع (طبع|نسخ)|"
-                    r"الا باذن|يحق لكل|لمن اراد طبع|وقف لله|للتوزيع المجاني|رقم الايداع|ردمك|ISBN|©|[Aa]ll rights|"
+                    r"الا باذن|يتاح (طباع|نشر)|لا يجوز (طبع|طباع|نشر|نسخ|تصوير)|بموافق[هت] خطي|يحق لكل|لمن اراد طبع|وقف لله|للتوزيع المجاني|رقم الايداع|ردمك|ISBN|©|[Aa]ll rights|"
                     r"دار [ء-ي]{3,}|مكتبه [ء-ي]{3,}|موسسه [ء-ي]{3,}")
 
 def run(*cmd, timeout=180):
@@ -29,7 +29,7 @@ def hits(text, where):
     t, out, last = norm(text), [], -200
     for m in RIGHTS.finditer(t):
         if m.start() - last > 150 and len(out) < 6:
-            out.append({"where": where, "term": m.group(0), "context": t[max(0, m.start()-60): m.end()+90]})
+            out.append({"where": where, "term": m.group(0), "context": t[max(0, m.start()-60): m.end()+320]})
             last = m.start()
     return out
 
