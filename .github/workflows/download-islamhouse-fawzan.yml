@@ -19,7 +19,7 @@ concurrency:
 jobs:
   download:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 35
     steps:
       - name: Checkout repair branch
         uses: actions/checkout@v4
@@ -34,14 +34,19 @@ jobs:
       - name: Install downloader dependency
         run: python -m pip install --disable-pip-version-check requests
 
-      - name: Download and verify IslamHouse files
-        run: python scripts/download_islamhouse_fawzan.py
+      - name: Show runner disk space
+        run: df -h .
+
+      - name: Download and verify up to 3 IslamHouse books
+        env:
+          MAX_ITEMS: "3"
+        run: python -u scripts/download_islamhouse_fawzan.py
 
       - name: Upload downloaded materials and diagnostic report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: islamhouse-fawzan-materials
-          path: islamhouse-fawzan-download.zip
-          if-no-files-found: error
+          path: dist/islamhouse-fawzan/
+          if-no-files-found: warn
           retention-days: 30
