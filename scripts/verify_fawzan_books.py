@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Inspect downloaded books and publish the result as GitHub annotations (read-only)."""
-import collections, json, os, subprocess, sys, unicodedata, zipfile
+import collections, json, os, subprocess, sys, tempfile, unicodedata, zipfile
 from pathlib import Path
 
 OUT = Path("dist/islamhouse-fawzan")
@@ -42,6 +42,23 @@ def inspect_other(path):
         return "RTF text"
     return "UNKNOWN first bytes=" + head.hex()
 
+def open_word(path):
+    """Open a Word file fully via a temporary PDF copy; the original is only read."""
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", tmp, str(path)],
+                           capture_output=True, timeout=600)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return f"NOT OPENED ({type(exc).__name__})"
+        pdfs = list(Path(tmp).glob("*.pdf"))
+        if not pdfs:
+            return "NOT OPENED"
+        info = run("pdfinfo", str(pdfs[0])).stdout
+        pages = next((l.split()[1] for l in info.splitlines() if l.startswith("Pages:")), "0")
+        text = run("pdftotext", str(pdfs[0]), "-").stdout
+        arabic = sum("\u0621" <= c <= "\u064a" for c in unicodedata.normalize("NFKC", text))
+        return f"opened, rendered_pages={pages}, arabic_letters={arabic}, bad_chars={text.count(chr(0xfffd))}"
+
 def main():
     report = json.loads((OUT / "IMPORT_REPORT.json").read_text(encoding="utf-8"))
     rows, bad, seen = [], 0, {}
@@ -77,6 +94,11 @@ def main():
     if other:
         kinds = collections.Counter(r.split("not-a-pdf ")[1].split("]")[0].split(",")[0] for r in other)
         print(f"::notice title=Non-PDF files ({len(other)})::" + esc("\n".join(f"{n} x {k}" for k, n in kinds.items())))
+    words = [f"id={d['id']} {Path(d['file']).suffix} {open_word(Path(d['file']))} | {d['title'][:45]}"
+             for d in report["downloads"]
+             if d["status"] == "downloaded" and Path(d["file"]).suffix in (".doc", ".docx")]
+    if words:
+        print(f"::notice title=Word content ({len(words)})::" + esc("\n".join(words)))
     for title, lines in groups.items():
         if lines:
             print(f"::notice title={title} ({len(lines)})::" + esc("\n".join(lines[:20])))
