@@ -97,6 +97,8 @@ def main():
                 res = session.get(rec["api_url"], timeout=60)
                 res.raise_for_status()
                 rec["api"] = res.json()
+                full = rec["api"].pop("full_description", None)  # may contain the whole book text
+                rec["has_full_description"] = bool(full)
                 break
             except Exception as exc:
                 rec["api_error"] = str(exc)
