@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Inspect downloaded books and publish the result as GitHub annotations (read-only)."""
-import collections, json, os, subprocess, sys, tempfile, unicodedata, zipfile
+import collections, json, os, subprocess, sys, unicodedata, zipfile
+from xml.etree import ElementTree
 from pathlib import Path
 
 OUT = Path("dist/islamhouse-fawzan")
@@ -43,21 +44,30 @@ def inspect_other(path):
     return "UNKNOWN first bytes=" + head.hex()
 
 def open_word(path):
-    """Open a Word file fully via a temporary PDF copy; the original is only read."""
-    with tempfile.TemporaryDirectory() as tmp:
+    """Read the text of a Word file directly (read-only, no conversion)."""
+    texts = {}
+    if path.suffix == ".docx":
         try:
-            subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", tmp, str(path)],
-                           capture_output=True, timeout=600)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            return f"NOT OPENED ({type(exc).__name__})"
-        pdfs = list(Path(tmp).glob("*.pdf"))
-        if not pdfs:
-            return "NOT OPENED"
-        info = run("pdfinfo", str(pdfs[0])).stdout
-        pages = next((l.split()[1] for l in info.splitlines() if l.startswith("Pages:")), "0")
-        text = run("pdftotext", str(pdfs[0]), "-").stdout
-        arabic = sum("\u0621" <= c <= "\u064a" for c in unicodedata.normalize("NFKC", text))
-        return f"opened, rendered_pages={pages}, arabic_letters={arabic}, bad_chars={text.count(chr(0xfffd))}"
+            with zipfile.ZipFile(path) as z:
+                root = ElementTree.fromstring(z.read("word/document.xml"))
+            ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t"
+            texts["docx-xml"] = "".join(n.text or "" for n in root.iter(ns))
+        except Exception as exc:
+            return f"NOT READ ({type(exc).__name__})"
+    else:
+        for name, cmd in (("catdoc", ["catdoc", "-d", "utf-8"]), ("antiword", ["antiword", "-m", "UTF-8.txt"])):
+            try:
+                r = run(*cmd, str(path))
+                if r.returncode == 0:
+                    texts[name] = r.stdout
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    if not texts:
+        return "NOT READ"
+    def arabic(t):
+        return sum("\u0621" <= c <= "\u064a" for c in unicodedata.normalize("NFKC", t))
+    tool, text = max(texts.items(), key=lambda kv: arabic(kv[1]))
+    return f"read by {tool}, arabic_letters={arabic(text)}, bad_chars={text.count(chr(0xfffd))}"
 
 def main():
     report = json.loads((OUT / "IMPORT_REPORT.json").read_text(encoding="utf-8"))
