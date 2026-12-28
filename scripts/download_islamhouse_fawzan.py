@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Download and verify Arabic Sheikh Salih al-Fawzan materials from IslamHouse API v3."""
-import concurrent.futures as cf
-import hashlib, json, re, sys, time, zipfile
+import hashlib, json, os, re, shutil, sys, time
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
@@ -12,19 +11,16 @@ BASE = "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy"
 AUTHOR_ID = "6829"
 OUT = Path("dist/islamhouse-fawzan")
 MAX_BYTES = 95 * 1024 * 1024
+MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024
 LIMIT = 25
 MAX_PAGES = 30
-KINDS = {
-    "books": {".pdf", ".doc", ".docx", ".epub"},
-    "audios": {".mp3", ".m4a", ".ogg", ".wav"},
-    "videos": {".mp4", ".webm", ".mov"},
-}
+MAX_ITEMS = int(os.environ.get("MAX_ITEMS", "3"))  # 3 for safe test; 0 means all books
+KINDS = {"books": {".pdf", ".doc", ".docx", ".epub"}}
 ALL_EXTS = set().union(*KINDS.values())
 SESSION = requests.Session()
 SESSION.headers.update({
     "User-Agent": "FawzanHeritageDownloader/1.1 (+https://github.com/aboshebep515-dev/-)",
     "Accept": "application/json",
-    "Testing": "1",
 })
 retry = Retry(total=4, connect=4, read=3, backoff_factor=1.2,
               status_forcelist=(429, 500, 502, 503, 504),
@@ -140,14 +136,18 @@ def main():
                     entry["_requested_kind"] = kind
                     listed.append(entry)
                     kind_count += 1
+                    if MAX_ITEMS and len(listed) >= MAX_ITEMS:
+                        break
                     fresh += 1
-                if len(batch) < LIMIT or fresh == 0:
+                if (MAX_ITEMS and len(listed) >= MAX_ITEMS) or len(batch) < LIMIT or fresh == 0:
                     break
                 page += 1
             except Exception as exc:
                 report["errors"].append({"stage": "list", "kind": kind, "page": page, "error": str(exc)})
                 break
         report["listing"][kind] = {"items": kind_count, "pages_checked": page}
+        if MAX_ITEMS and len(listed) >= MAX_ITEMS:
+            break
 
     jobs = []
     for item in listed:
@@ -187,11 +187,14 @@ def main():
                 length = int(response.headers.get("Content-Length") or 0)
                 if length > MAX_BYTES:
                     raise ValueError(f"File exceeds {MAX_BYTES} byte safety limit")
+                if shutil.disk_usage(OUT).free < MIN_FREE_BYTES:
+                    raise OSError("Free disk space fell below the 2 GiB safety reserve")
                 folder = OUT / kind
                 folder.mkdir(parents=True, exist_ok=True)
                 path = folder / f"{iid}_{n+1}_{safe_name(title)}{ext}"
+                temp_path = path.with_suffix(path.suffix + ".part")
                 digest, total, head = hashlib.sha256(), 0, b""
-                with path.open("wb") as output:
+                with temp_path.open("wb") as output:
                     for chunk in response.iter_content(256 * 1024):
                         if not chunk:
                             continue
@@ -216,31 +219,38 @@ def main():
                 ".doc": total > 0,
             }
             if not total or not signatures.get(ext, False):
-                path.unlink(missing_ok=True)
+                temp_path.unlink(missing_ok=True)
                 raise ValueError(f"File signature mismatch for {ext}; first bytes={head[:12].hex()}")
+            temp_path.replace(path)
             return {"id": iid, "kind": kind, "title": title, "file": str(path),
                     "bytes": total, "sha256": digest.hexdigest(), "source_url": url, "status": "downloaded"}
         except Exception as exc:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except Exception:
+                pass
             return {"id": iid, "kind": kind, "title": title, "source_url": url,
                     "status": "failed", "error": str(exc)}
 
-    with cf.ThreadPoolExecutor(max_workers=3) as pool:
-        for result in pool.map(download, jobs):
-            report["downloads"].append(result)
-
-    report["summary"] = {
+    for job in jobs:
+        result = download(job)
+        report["downloads"].append(result)
+        report["summary"] = {
         "listed_items": len(listed), "items_with_details": len(report["items"]),
         "attachments_selected": len(jobs),
         "downloaded": sum(x["status"] == "downloaded" for x in report["downloads"]),
         "failed": sum(x["status"] == "failed" for x in report["downloads"]),
         "errors": len(report["errors"]),
+        "test_limit": MAX_ITEMS or "all",
     }
-    write_outputs(report)
+        write_outputs(report)
+        print("CHECKPOINT=" + json.dumps(result, ensure_ascii=False), flush=True)
+    report["summary"] = {
     print("ISLAMHOUSE_DOWNLOAD_SUMMARY=" + json.dumps(report["summary"], ensure_ascii=False), flush=True)
     if report["errors"]:
         print("ISLAMHOUSE_DIAGNOSTICS=" + json.dumps(report["errors"], ensure_ascii=False), flush=True)
-    # Keep exit status successful so the diagnostic artifact is uploaded even if
-    # the API returns no files; never silently treat an empty result as success.
+    if report["summary"]["downloaded"] == 0 or report["summary"]["failed"] or report["errors"]:
+        raise SystemExit(1)
 
 def write_outputs(report):
     OUT.mkdir(parents=True, exist_ok=True)
@@ -250,11 +260,7 @@ def write_outputs(report):
         "حُفظت الملفات الأصلية دون تعديل. راجع IMPORT_REPORT.json لكل مادة ومرفق وبصمة SHA-256.\\n"
         "هذا التقرير لا يمنح إذنًا مستقلًا لأي مادة طرف ثالث؛ راجع الحقوق قبل إدخالها في التطبيق.\\n",
         encoding="utf-8")
-    archive = Path("islamhouse-fawzan-download.zip")
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-        for file in OUT.rglob("*"):
-            if file.is_file():
-                z.write(file, file.relative_to(OUT.parent))
+
 
 if __name__ == "__main__":
     main()
