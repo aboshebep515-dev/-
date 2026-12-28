@@ -111,7 +111,7 @@ def main():
     except Exception as exc:
         report["errors"].append({"stage": "author_verification", "error": str(exc)})
         write_outputs(report)
-        return
+        raise SystemExit(1)
 
     listed = []
     for kind in KINDS:
@@ -181,6 +181,7 @@ def main():
 
     def download(job):
         iid, kind, title, n, att, ext, url = job
+        temp_path = None
         try:
             with SESSION.get(url, stream=True, timeout=(25, 120)) as response:
                 response.raise_for_status()
@@ -219,14 +220,16 @@ def main():
                 ".doc": total > 0,
             }
             if not total or not signatures.get(ext, False):
-                temp_path.unlink(missing_ok=True)
+                if temp_path:
+                    temp_path.unlink(missing_ok=True)
                 raise ValueError(f"File signature mismatch for {ext}; first bytes={head[:12].hex()}")
             temp_path.replace(path)
             return {"id": iid, "kind": kind, "title": title, "file": str(path),
                     "bytes": total, "sha256": digest.hexdigest(), "source_url": url, "status": "downloaded"}
         except Exception as exc:
             try:
-                temp_path.unlink(missing_ok=True)
+                if temp_path:
+                    temp_path.unlink(missing_ok=True)
             except Exception:
                 pass
             return {"id": iid, "kind": kind, "title": title, "source_url": url,
@@ -236,16 +239,27 @@ def main():
         result = download(job)
         report["downloads"].append(result)
         report["summary"] = {
-        "listed_items": len(listed), "items_with_details": len(report["items"]),
+            "listed_items": len(listed),
+            "items_with_details": len(report["items"]),
+            "attachments_selected": len(jobs),
+            "downloaded": sum(x["status"] == "downloaded" for x in report["downloads"]),
+            "failed": sum(x["status"] == "failed" for x in report["downloads"]),
+            "errors": len(report["errors"]),
+            "test_limit": MAX_ITEMS or "all",
+        }
+        write_outputs(report)
+        print("CHECKPOINT=" + json.dumps(result, ensure_ascii=False), flush=True)
+
+    report["summary"] = {
+        "listed_items": len(listed),
+        "items_with_details": len(report["items"]),
         "attachments_selected": len(jobs),
         "downloaded": sum(x["status"] == "downloaded" for x in report["downloads"]),
         "failed": sum(x["status"] == "failed" for x in report["downloads"]),
         "errors": len(report["errors"]),
         "test_limit": MAX_ITEMS or "all",
     }
-        write_outputs(report)
-        print("CHECKPOINT=" + json.dumps(result, ensure_ascii=False), flush=True)
-    report["summary"] = {
+    write_outputs(report)
     print("ISLAMHOUSE_DOWNLOAD_SUMMARY=" + json.dumps(report["summary"], ensure_ascii=False), flush=True)
     if report["errors"]:
         print("ISLAMHOUSE_DIAGNOSTICS=" + json.dumps(report["errors"], ensure_ascii=False), flush=True)
