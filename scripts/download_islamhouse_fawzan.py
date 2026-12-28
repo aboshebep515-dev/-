@@ -69,7 +69,7 @@ def unwrap_object(obj):
     return {}
 
 def safe_name(value):
-    value = re.sub(r"[^\\w\\u0600-\\u06FF.-]+", "_", str(value), flags=re.UNICODE).strip("._")
+    value = re.sub(r"[^\w\u0600-\u06FF.-]+", "_", str(value), flags=re.UNICODE).strip("._")
     return value[:100] or "material"
 
 def get_ext(att):
@@ -82,7 +82,10 @@ def get_ext(att):
     return ext if ext in ALL_EXTS else ""
 
 def get_url(att):
-    return att.get("url") or att.get("file_url") or att.get("download_url")
+    value = att.get("url") or att.get("file_url") or att.get("download_url")
+    if isinstance(value, dict):
+        return value.get("url") or value.get("href")
+    return value if isinstance(value, str) else None
 
 def get_id(item):
     return item.get("id") or item.get("item_id") or item.get("source_id")
@@ -207,7 +210,7 @@ def main():
                 ".mov": len(head) >= 12 and head[4:8] == b"ftyp",
                 ".ogg": head.startswith(b"OggS"),
                 ".wav": head.startswith(b"RIFF"),
-                ".webm": head.startswith(b"\\x1aE\\xdf\\xa3"),
+                ".webm": head.startswith(b"\x1aE\xdf\xa3"),
                 ".docx": head.startswith(b"PK"),
                 ".epub": head.startswith(b"PK"),
                 ".doc": total > 0,
@@ -233,7 +236,9 @@ def main():
         "errors": len(report["errors"]),
     }
     write_outputs(report)
-    print(json.dumps(report["summary"], ensure_ascii=False))
+    print("ISLAMHOUSE_DOWNLOAD_SUMMARY=" + json.dumps(report["summary"], ensure_ascii=False), flush=True)
+    if report["errors"]:
+        print("ISLAMHOUSE_DIAGNOSTICS=" + json.dumps(report["errors"], ensure_ascii=False), flush=True)
     # Keep exit status successful so the diagnostic artifact is uploaded even if
     # the API returns no files; never silently treat an empty result as success.
 
