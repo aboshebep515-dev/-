@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Inspect downloaded books and publish the result as GitHub annotations (read-only)."""
-import json, os, subprocess, sys, unicodedata
+import collections, json, os, subprocess, sys, unicodedata, zipfile
 from pathlib import Path
 
 OUT = Path("dist/islamhouse-fawzan")
@@ -22,6 +22,26 @@ def inspect(path):
     name = "name-found" if any(n in first for n in ("الفوزان", "نازوفلا", "Fawzan")) else "name-not-detected"
     return pages, f"{text}, {name}"
 
+def inspect_other(path):
+    """Check non-PDF books by their real content, not only the extension."""
+    head = path.read_bytes()[:8]
+    if head.startswith(b"PK"):
+        try:
+            with zipfile.ZipFile(path) as z:
+                names = z.namelist()
+                if z.testzip():
+                    return "DAMAGED"
+        except zipfile.BadZipFile:
+            return "DAMAGED"
+        if "word/document.xml" in names:
+            return "valid DOCX"
+        return "valid EPUB" if "META-INF/container.xml" in names else "UNKNOWN zip content"
+    if head == bytes.fromhex("d0cf11e0a1b11ae1"):
+        return "Word DOC (header ok)"
+    if head.startswith(b"{\\rtf"):
+        return "RTF text"
+    return "UNKNOWN first bytes=" + head.hex()
+
 def main():
     report = json.loads((OUT / "IMPORT_REPORT.json").read_text(encoding="utf-8"))
     rows, bad, seen = [], 0, {}
@@ -29,7 +49,7 @@ def main():
         if d["status"] != "downloaded":
             continue
         path = Path(d["file"])
-        pages, status = inspect(path) if path.suffix == ".pdf" else (0, "not-a-pdf")
+        pages, status = inspect(path) if path.suffix == ".pdf" else (0, f"not-a-pdf {path.suffix}: {inspect_other(path)}")
         if d["sha256"] in seen:
             status += f", DUPLICATE of #{seen[d['sha256']]}"
         seen.setdefault(d["sha256"], len(rows) + 1)
@@ -53,6 +73,10 @@ def main():
     totals = (f"MB={sum(d['bytes'] for d in report['downloads'] if d['status']=='downloaded')/1048576:.0f} "
               f"need_OCR={sum('scanned' in r for r in rows)}")
     print("::notice title=Totals::" + esc(totals))
+    other = [r for r in rows if "not-a-pdf" in r]
+    if other:
+        kinds = collections.Counter(r.split("not-a-pdf ")[1].split("]")[0].split(",")[0] for r in other)
+        print(f"::notice title=Non-PDF files ({len(other)})::" + esc("\n".join(f"{n} x {k}" for k, n in kinds.items())))
     for title, lines in groups.items():
         if lines:
             print(f"::notice title={title} ({len(lines)})::" + esc("\n".join(lines[:20])))
