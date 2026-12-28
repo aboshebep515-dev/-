@@ -1,0 +1,88 @@
+{
+ "id": 75915,
+ "tools": {
+  "catdoc": {
+   "count": 12,
+   "positions": [
+    {
+     "line": 284,
+     "column": 1,
+     "before": "",
+     "after": "��\f仢"
+    },
+    {
+     "line": 284,
+     "column": 2,
+     "before": "�",
+     "after": "�\f仢"
+    },
+    {
+     "line": 284,
+     "column": 3,
+     "before": "��",
+     "after": "\f仢"
+    },
+    {
+     "line": 512,
+     "column": 1,
+     "before": "",
+     "after": "��맊������邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 2,
+     "before": "�",
+     "after": "�맊������邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 3,
+     "before": "��",
+     "after": "맊������邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 5,
+     "before": "���맊",
+     "after": "�����邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 6,
+     "before": "���맊�",
+     "after": "����邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 7,
+     "before": "���맊��",
+     "after": "���邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 8,
+     "before": "���맊���",
+     "after": "��邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 9,
+     "before": "���맊����",
+     "after": "�邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    },
+    {
+     "line": 512,
+     "column": 10,
+     "before": "���맊�����",
+     "after": "邡窃穭奨⽃ᘦ२뵄䀀ڈ䈀Ԫ䩃$䩏"
+    }
+   ]
+  },
+  "antiword": {
+   "count": 0,
+   "positions": []
+  }
+ },
+ "file": "75915_2_كتاب_التوحيد.doc",
+ "sha256": "fff3a124d0417c0338e24eb06d61ed494bae36806f1a48b13f3301eeab5e4558"
+}
